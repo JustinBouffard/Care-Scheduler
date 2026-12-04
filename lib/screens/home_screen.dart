@@ -9,7 +9,16 @@ import '../widgets/schedule_card.dart';
 const _segmentNames = ['Morning', 'Afternoon', 'Evening'];
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  final String patientName;
+  final bool doctorPatientView;
+  final VoidCallback? onSignOut;
+
+  const MainShell({
+    super.key,
+    this.patientName = 'Patient X',
+    this.doctorPatientView = false,
+    this.onSignOut,
+  });
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -17,15 +26,33 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
-
-  // Sidebar destinations. Index 0 is this screen (null = stay here);
-  // the others navigate to their own screens via named routes.
-  static const List<String?> _routes = [null, '/appointments', '/medications'];
+  int _selectedSection = 0;
 
   void _onSidebarSelect(int i) {
     _scaffoldKey.currentState?.closeDrawer();
-    final route = _routes[i];
-    if (route != null) Navigator.of(context).pushNamed(route);
+    setState(() => _selectedSection = i);
+  }
+
+  void _showAddActivityMessage() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Adding activities will be available soon.'),
+      ),
+    );
+  }
+
+  List<Entry> get _sectionEntries {
+    if (_selectedSection == 1) {
+      return sampleEntries
+          .where((entry) => entry.type == EntryType.appointment)
+          .toList();
+    }
+    if (_selectedSection == 2) {
+      return sampleEntries
+          .where((entry) => entry.type == EntryType.medication)
+          .toList();
+    }
+    return sampleEntries;
   }
 
   @override
@@ -34,7 +61,10 @@ class _MainShellState extends State<MainShell> {
       builder: (context, constraints) {
         // Permanent sidebar on wide screens, drawer on phones.
         final wide = constraints.maxWidth >= 800;
-        final sidebar = AppSidebar(selected: 0, onSelect: _onSidebarSelect);
+        final sidebar = AppSidebar(
+          selected: _selectedSection,
+          onSelect: _onSidebarSelect,
+        );
 
         return Scaffold(
           key: _scaffoldKey,
@@ -51,7 +81,7 @@ class _MainShellState extends State<MainShell> {
                       child: Column(
                         children: [
                           _buildHeader(wide),
-                          Expanded(child: HomePage(entries: sampleEntries)),
+                          Expanded(child: HomePage(entries: _sectionEntries)),
                         ],
                       ),
                     ),
@@ -70,30 +100,58 @@ class _MainShellState extends State<MainShell> {
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
       child: Row(
         children: [
-          if (!wide)
+          if (widget.doctorPatientView || !wide)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: IconButton(
-                icon: const Icon(Icons.menu),
-                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                tooltip: widget.doctorPatientView
+                    ? 'Back to patients'
+                    : 'Open navigation',
+                icon: Icon(
+                  widget.doctorPatientView ? Icons.arrow_back : Icons.menu,
+                ),
+                onPressed: widget.doctorPatientView
+                    ? () => Navigator.of(context).maybePop()
+                    : () => _scaffoldKey.currentState?.openDrawer(),
                 visualDensity: VisualDensity.compact,
               ),
             ),
-          const Text(
-            'Home',
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
+          Text(
+            widget.doctorPatientView && _selectedSection == 0
+                ? widget.patientName
+                : const [
+                    'Home',
+                    'Appointments',
+                    'Medications',
+                  ][_selectedSection],
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
           ),
           const Spacer(),
-          const Text(
-            'Patient X',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(width: 8),
-          const CircleAvatar(
-            radius: 14,
-            backgroundColor: Color(0xFFE2E5E8),
-            child: Icon(Icons.person, size: 18, color: Colors.black87),
-          ),
+          if (widget.doctorPatientView)
+            IconButton(
+              tooltip: 'Add activity',
+              onPressed: _showAddActivityMessage,
+              icon: const Icon(Icons.add_circle_outline_rounded),
+            ),
+          if (!widget.doctorPatientView) ...[
+            Text(
+              widget.patientName,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(width: 8),
+            PopupMenuButton<String>(
+              tooltip: 'Account options',
+              onSelected: (_) => widget.onSignOut?.call(),
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'signOut', child: Text('Sign out')),
+              ],
+              child: const CircleAvatar(
+                radius: 14,
+                backgroundColor: Color(0xFFE2E5E8),
+                child: Icon(Icons.person, size: 18, color: Colors.black87),
+              ),
+            ),
+          ],
         ],
       ),
     );

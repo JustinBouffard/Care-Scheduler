@@ -1,30 +1,66 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'package:care_scheduler/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('caregiver opens the main dashboard without credentials', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const MyApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.ensureVisible(find.text('Sign In'));
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(find.text('Patient X'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.byTooltip('Account options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out'), findsOneWidget);
+    expect(find.text('Open doctor dashboard'), findsNothing);
+  });
+
+  testWidgets('doctor opens a patient dashboard with the shared calendar', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.tap(find.text('Doctor'));
+    await tester.ensureVisible(find.text('Sign In'));
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Patients'), findsOneWidget);
+    expect(find.text('Eleanor Pena'), findsOneWidget);
+    expect(find.text('Robert Fox'), findsOneWidget);
+
+    await tester.tap(find.text('Eleanor Pena'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Eleanor Pena'), findsOneWidget);
+    expect(find.text('Patient X'), findsNothing);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.byTooltip('Account options'), findsNothing);
+    expect(find.byTooltip('Add activity'), findsOneWidget);
+    expect(find.text('Morning'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Add activity'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Adding activities will be available soon.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Back to patients'));
+    await tester.pumpAndSettle();
+    expect(find.text('Patients'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Account options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out'), findsOneWidget);
+    expect(find.text('Main dashboard'), findsNothing);
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back!'), findsOneWidget);
   });
 }
