@@ -1,5 +1,5 @@
+import 'package:flutter/material.dart';
 
-import 'package:material_ui/material_ui.dart';
 import 'password_recovery_screen.dart';
 
 enum AccountRole { doctor, caregiver }
@@ -21,7 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _staffIdController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  AccountRole _selectedRole = AccountRole.doctor;
+  AccountRole _selectedRole = AccountRole.caregiver;
   bool _obscurePassword = true;
 
   @override
@@ -32,19 +32,16 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _signIn() {
-    if (!_formKey.currentState!.validate()) return;
-
     if (widget.onLogin != null) {
       widget.onLogin!(_selectedRole);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Login navigation will be connected once the dashboards are ready.',
-          ),
-        ),
-      );
+      return;
     }
+
+    if (!_formKey.currentState!.validate()) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Login is available in demo mode.')),
+    );
   }
 
   @override
@@ -65,7 +62,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Logo and application name
                     Column(
                       children: [
                         Container(
@@ -103,7 +99,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 44),
 
-                    // Welcome message
                     const Text(
                       'Welcome back!',
                       style: TextStyle(
@@ -114,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Sign in to continue to your account.',
+                      'Demo mode: preview a role’s dashboard without credentials.',
                       style: TextStyle(
                         fontSize: 14,
                         color: Colors.black54,
@@ -123,7 +118,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 28),
 
-                    // Role selection
                     const Text(
                       'Select your role',
                       style: TextStyle(
@@ -155,7 +149,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 26),
 
-                    // Staff ID field
                     const Text(
                       'Staff ID',
                       style: TextStyle(
@@ -181,7 +174,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 20),
 
-                    // Password field
                     const Text(
                       'Password',
                       style: TextStyle(
@@ -221,7 +213,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 28),
 
-                    // Forgot password
                     Center(
                       child: TextButton(
                         onPressed: () {
@@ -242,7 +233,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                    // Sign in button
                     SizedBox(
                       height: 52,
                       child: ElevatedButton(
