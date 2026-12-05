@@ -1,0 +1,121 @@
+name: Justin Android Release
+
+on:
+  push:
+    tags:
+      - 'justin-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-pub
+
+      - name: Run tests
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test --no-pub --reporter expanded 2>&1 | tee test-output.log
+
+      - name: Keep test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: justin-test-output-${{ github.run_number }}
+          path: test-output.log
+          if-no-files-found: ignore
+
+  release:
+    name: Build and publish signed APK
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'justin-v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Prepare release signing key
+        env:
+          JUSTIN_ANDROID_KEYSTORE_BASE64: ${{ secrets.JUSTIN_ANDROID_KEYSTORE_BASE64 }}
+          JUSTIN_ANDROID_STORE_PASSWORD: ${{ secrets.JUSTIN_ANDROID_STORE_PASSWORD }}
+          JUSTIN_ANDROID_KEY_ALIAS: ${{ secrets.JUSTIN_ANDROID_KEY_ALIAS }}
+          JUSTIN_ANDROID_KEY_PASSWORD: ${{ secrets.JUSTIN_ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$JUSTIN_ANDROID_KEYSTORE_BASE64"
+          test -n "$JUSTIN_ANDROID_STORE_PASSWORD"
+          test -n "$JUSTIN_ANDROID_KEY_ALIAS"
+          test -n "$JUSTIN_ANDROID_KEY_PASSWORD"
+          printf '%s' "$JUSTIN_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/justin-upload-keystore.jks"
+
+      - name: Build signed APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/justin-upload-keystore.jks
+          ANDROID_STORE_PASSWORD: ${{ secrets.JUSTIN_ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.JUSTIN_ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.JUSTIN_ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release
+
+      - name: Verify APK signature
+        run: |
+          APK_SIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$APK_SIGNER" verify --verbose build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Name release APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk "care-scheduler-${GITHUB_REF_NAME}.apk"
+
+      - name: Keep APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: care-scheduler-${{ github.ref_name }}
+          path: care-scheduler-${{ github.ref_name }}.apk
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Care Scheduler ${{ github.ref_name }}
+          body: |
+            First individual Android release for Justin.
+
+            Includes SQLite-backed activity scheduling, status updates, and local notifications.
+          files: care-scheduler-${{ github.ref_name }}.apk
