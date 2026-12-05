@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 
+import 'core/services/activity_notifications.dart';
+import 'core/services/entry_database.dart';
 import 'features/doctor/doctor_dashboard.dart';
+import 'models/account_role.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 
 void main() => runApp(const MyApp());
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final EntryDatabase? database;
+  final ActivityNotifications? notifications;
+
+  const MyApp({super.key, this.database, this.notifications});
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +25,7 @@ class MyApp extends StatelessWidget {
         scaffoldBackgroundColor: Colors.white,
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const _DemoFlow(),
+      home: _DemoFlow(database: database, notifications: notifications),
     );
   }
 }
@@ -27,7 +33,10 @@ class MyApp extends StatelessWidget {
 enum _DemoScreen { login, main, doctor }
 
 class _DemoFlow extends StatefulWidget {
-  const _DemoFlow();
+  final EntryDatabase? database;
+  final ActivityNotifications? notifications;
+
+  const _DemoFlow({this.database, this.notifications});
 
   @override
   State<_DemoFlow> createState() => _DemoFlowState();
@@ -52,8 +61,16 @@ class _DemoFlowState extends State<_DemoFlow> {
   Widget build(BuildContext context) {
     return switch (_screen) {
       _DemoScreen.login => LoginScreen(onLogin: _signIn),
-      _DemoScreen.main => MainShell(onSignOut: _showLogin),
-      _DemoScreen.doctor => DoctorDashboard(onSignOut: _showLogin),
+      _DemoScreen.main => MainShell(
+        database: widget.database,
+        notifications: widget.notifications,
+        onSignOut: _showLogin,
+      ),
+      _DemoScreen.doctor => DoctorDashboard(
+        database: widget.database,
+        notifications: widget.notifications,
+        onSignOut: _showLogin,
+      ),
     };
   }
 }

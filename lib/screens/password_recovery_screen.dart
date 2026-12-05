@@ -4,20 +4,18 @@ class PasswordRecoveryScreen extends StatefulWidget {
   const PasswordRecoveryScreen({super.key});
 
   @override
-  State<PasswordRecoveryScreen> createState() =>
-      _PasswordRecoveryScreenState();
+  State<PasswordRecoveryScreen> createState() => _PasswordRecoveryScreenState();
 }
 
-class _PasswordRecoveryScreenState
-    extends State<PasswordRecoveryScreen> {
+class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _staffIdController = TextEditingController();
+  final _usernameController = TextEditingController();
 
   static const Color primaryPurple = Color(0xFF7654B8);
 
   @override
   void dispose() {
-    _staffIdController.dispose();
+    _usernameController.dispose();
     super.dispose();
   }
 
@@ -52,10 +50,7 @@ class _PasswordRecoveryScreenState
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
                         onPressed: () => Navigator.pop(context),
-                        icon: const Icon(
-                          Icons.arrow_back,
-                          size: 18,
-                        ),
+                        icon: const Icon(Icons.arrow_back, size: 18),
                         label: const Text('Back to Sign In'),
                         style: TextButton.styleFrom(
                           foregroundColor: primaryPurple,
@@ -97,7 +92,7 @@ class _PasswordRecoveryScreenState
 
                     const Text(
                       "Don't worry. We'll help you regain "
-                          'access to your account.',
+                      'access to your account.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
@@ -109,7 +104,7 @@ class _PasswordRecoveryScreenState
                     const SizedBox(height: 40),
 
                     const Text(
-                      'Staff ID',
+                      'Username',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
@@ -119,10 +114,10 @@ class _PasswordRecoveryScreenState
                     const SizedBox(height: 8),
 
                     TextFormField(
-                      controller: _staffIdController,
+                      controller: _usernameController,
                       keyboardType: TextInputType.text,
                       decoration: InputDecoration(
-                        hintText: 'Enter your staff ID',
+                        hintText: 'Enter your username',
                         prefixIcon: const Icon(
                           Icons.badge_outlined,
                           color: Colors.grey,
@@ -146,7 +141,7 @@ class _PasswordRecoveryScreenState
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your staff ID.';
+                          return 'Please enter your username.';
                         }
                         return null;
                       },
@@ -180,7 +175,7 @@ class _PasswordRecoveryScreenState
 
                     const Text(
                       'If you need additional assistance, '
-                          'please contact your organization administrator.',
+                      'please contact your organization administrator.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
