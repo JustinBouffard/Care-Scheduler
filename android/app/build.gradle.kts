@@ -15,6 +15,10 @@ val hasReleaseSigning = listOf(
     releaseKeyPassword,
 ).all { !it.isNullOrBlank() }
 
+// Optional per-member package suffix set by a release workflow (for example ".serena"),
+// so each member's APK has its own identifier. Unset = original package name.
+val appIdSuffix = System.getenv("ANDROID_APP_ID_SUFFIX")
+
 android {
     namespace = "com.justinbouffard.carescheduler"
     compileSdk = maxOf(flutter.compileSdkVersion, 37)
@@ -54,6 +58,9 @@ android {
 
     buildTypes {
         release {
+            if (!appIdSuffix.isNullOrBlank()) {
+                applicationIdSuffix = appIdSuffix
+            }
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
             } else {
