@@ -1,0 +1,179 @@
+name: Emmanuelle Android Release
+
+on:
+  push:
+    tags:
+      - 'emmanuelle-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: emmanuelle-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: '3.47.2'
+  APP_NAME: care-scheduler
+  ANDROID_APP_ID_SUFFIX: .emmanuelle
+
+jobs:
+  test:
+    name: Analyze and run the test suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-pub --no-fatal-infos
+
+      - name: Run tests
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test --no-pub --reporter expanded 2>&1 | tee emmanuelle-test-output.log
+
+      - name: Write test summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Emmanuelle's test results"
+            echo
+            echo '```'
+            tail -n 25 emmanuelle-test-output.log || echo "No test output was produced."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emmanuelle-test-output-${{ github.run_number }}
+          path: emmanuelle-test-output.log
+          if-no-files-found: ignore
+
+  release:
+    name: Build and publish Emmanuelle's signed APK
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'emmanuelle-v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Check tag matches pubspec version
+        shell: bash
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#emmanuelle-v}"
+          PUBSPEC_VERSION="$(grep -E '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*//; s/\+.*//')"
+          echo "Tag version:     $TAG_VERSION"
+          echo "pubspec version: $PUBSPEC_VERSION"
+          if [ "$TAG_VERSION" != "$PUBSPEC_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pubspec version $PUBSPEC_VERSION"
+            exit 1
+          fi
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Prepare Emmanuelle's signing key
+        env:
+          EMMANUELLE_ANDROID_KEYSTORE_BASE64: ${{ secrets.EMMANUELLE_ANDROID_KEYSTORE_BASE64 }}
+          EMMANUELLE_ANDROID_STORE_PASSWORD: ${{ secrets.EMMANUELLE_ANDROID_STORE_PASSWORD }}
+          EMMANUELLE_ANDROID_KEY_ALIAS: ${{ secrets.EMMANUELLE_ANDROID_KEY_ALIAS }}
+          EMMANUELLE_ANDROID_KEY_PASSWORD: ${{ secrets.EMMANUELLE_ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          for name in EMMANUELLE_ANDROID_KEYSTORE_BASE64 EMMANUELLE_ANDROID_STORE_PASSWORD EMMANUELLE_ANDROID_KEY_ALIAS EMMANUELLE_ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository secret $name is missing"
+              exit 1
+            fi
+          done
+          printf '%s' "$EMMANUELLE_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/emmanuelle-release-key.jks"
+
+      - name: Build signed APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/emmanuelle-release-key.jks
+          ANDROID_STORE_PASSWORD: ${{ secrets.EMMANUELLE_ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.EMMANUELLE_ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.EMMANUELLE_ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release
+
+      - name: Verify APK is signed with Emmanuelle's key
+        shell: bash
+        run: |
+          APK_SIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$APK_SIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Name APK and write checksum
+        id: apk
+        shell: bash
+        run: |
+          APK_NAME="${APP_NAME}-emmanuelle-${GITHUB_REF_NAME#emmanuelle-v}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$APK_NAME"
+          sha256sum "$APK_NAME" > "$APK_NAME.sha256"
+          echo "name=$APK_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Remove signing key from runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/emmanuelle-release-key.jks"
+
+      - name: Keep APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APP_NAME }}-${{ github.ref_name }}
+          path: |
+            ${{ steps.apk.outputs.name }}
+            ${{ steps.apk.outputs.name }}.sha256
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Care Scheduler ${{ github.ref_name }}
+          body: |
+            First individual Android release for Emmanuelle Isis Mbeugmo Manekeu.
+
+            Features
+            - Sign in as a patient or a doctor with role-specific demo accounts.
+            - Doctors manage patient activities, while patients view schedules and report activity statuses.
+            - Activities and status updates are stored locally in SQLite.
+            - Local notifications provide activity reminders and status-update alerts.
+
+            Install the APK below and allow Android to install apps from this source when prompted.
+            Package: com.justinbouffard.carescheduler.emmanuelle
+          files: |
+            ${{ steps.apk.outputs.name }}
+            ${{ steps.apk.outputs.name }}.sha256

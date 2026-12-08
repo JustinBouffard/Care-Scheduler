@@ -57,12 +57,34 @@ flutter test
 | Appointments page groups this week, upcoming and earlier | Shows this week's appointments as detail cards, later ones under Upcoming and past ones under Earlier, and opens the tapped one. |
 | Medications page opens and collapses a dose detail card | Lists only medications, opens a detail card with dosage and instructions, switches doses, and closes it with Collapse details. |
 | Sidebar opens the appointments and medications pages | Goes Home → Medications → Back to home → Appointments on a phone-sized screen; each page shows its own layout. |
+| Sign-in requires both credentials | Submitting the login form without a username or password displays the corresponding required-field messages. |
+| Sign-in rejects credentials for the wrong role | Entering valid patient credentials while Doctor is selected shows an error and does not invoke the login callback. |
+| Password recovery validates and accepts a username | The recovery form rejects an empty username and shows its organization-handled confirmation after a username is entered. |
 
 ## Android release
 
 Workflow: `.github/workflows/justin-android-release.yml`. It tests manually and
 publishes a signed APK from `justin-v*` tags. Configure its four
 `JUSTIN_ANDROID_*` GitHub secrets before release.
+
+### Emmanuelle's release (Emmanuelle Isis Mbeugmo Manekeu, @EmmanuelleIsis)
+
+Workflow: `.github/workflows/emmanuelle-android-release.yml`.
+
+- **Triggers:** pushing an `emmanuelle-v*` tag (first release:
+  `emmanuelle-v1.0.0`) runs the full workflow; **Run workflow** runs checks but
+  cannot publish unless it is started from a matching tag.
+- **Checks:** runs `flutter analyze` and `flutter test`. The test step preserves
+  failure status, summarizes the output in the workflow run, and uploads the
+  full log as an artifact.
+- **Signing:** configure `EMMANUELLE_ANDROID_KEYSTORE_BASE64`,
+  `EMMANUELLE_ANDROID_STORE_PASSWORD`, `EMMANUELLE_ANDROID_KEY_ALIAS`, and
+  `EMMANUELLE_ANDROID_KEY_PASSWORD` as repository secrets.
+- **Unique identifier:** uses package
+  `com.justinbouffard.carescheduler.emmanuelle`.
+- **Output:** creates a signed release APK named
+  `care-scheduler-emmanuelle-1.0.0.apk`, a checksum, and a GitHub Release with
+  feature notes. The pubspec version is `1.0.0+1`.
 
 ### Serena's release (Serena Shushack, @Hamington2021)
 
