@@ -10,6 +10,7 @@ import 'package:care_scheduler/features/doctor/activity_editor_dialog.dart';
 import 'package:care_scheduler/main.dart';
 import 'package:care_scheduler/models/entry.dart';
 import 'package:care_scheduler/screens/home_screen.dart';
+import 'package:care_scheduler/screens/section_pages.dart';
 import 'package:care_scheduler/widgets/month_calendar.dart';
 import 'package:path/path.dart' as path;
 
@@ -124,6 +125,201 @@ void main() {
 
     expect(find.text('Activity 11'), findsOneWidget);
     expect(tester.getTopLeft(find.byType(MonthCalendar)), calendarPosition);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('appointments page groups this week, upcoming and earlier', (
+    WidgetTester tester,
+  ) async {
+    // Wednesday: the week runs Sunday Dec 6 to Saturday Dec 12.
+    final today = DateTime(2026, 12, 9);
+    final tapped = <Entry>[];
+    final entries = [
+      Entry(
+        'Clinic visit',
+        EntryType.appointment,
+        DateTime(2026, 12, 10, 16),
+        id: 1,
+        location: 'Care clinic',
+        instructions: 'Bring your medication list',
+        patientComment: 'Need a ride',
+      ),
+      Entry(
+        'Radiology',
+        EntryType.appointment,
+        DateTime(2026, 12, 17, 9),
+        id: 2,
+      ),
+      Entry('Old checkup', EntryType.appointment, DateTime(2026, 11, 2), id: 3),
+      Entry('Pill', EntryType.medication, DateTime(2026, 12, 10, 8), id: 4),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AppointmentsPage(
+            entries: entries,
+            today: today,
+            onEntryTap: tapped.add,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('This Week'), findsOneWidget);
+    expect(find.byType(AppointmentCard), findsOneWidget);
+    expect(find.text('Thursday, December 10th\n4:00 PM'), findsOneWidget);
+    expect(find.text('Care clinic'), findsOneWidget);
+    expect(find.text('Bring your medication list'), findsOneWidget);
+    expect(find.text('Need a ride'), findsOneWidget);
+    expect(find.text('Upcoming'), findsOneWidget);
+    expect(find.text('Radiology'), findsOneWidget);
+    expect(find.text('Dec. 17 2026'), findsOneWidget);
+    expect(find.text('Earlier'), findsOneWidget);
+    expect(find.text('Old checkup'), findsOneWidget);
+    expect(find.text('Pill'), findsNothing);
+
+    await tester.tap(find.byType(AppointmentCard));
+    await tester.tap(find.text('Radiology'));
+    expect(tapped.map((entry) => entry.id), [1, 2]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('medications page opens and collapses a dose detail card', (
+    WidgetTester tester,
+  ) async {
+    final today = DateTime(2026, 12, 9);
+    final opened = <Entry>[];
+    final entries = [
+      Entry(
+        'Metformin',
+        EntryType.medication,
+        DateTime(2026, 12, 9, 8),
+        id: 1,
+        dosage: '500 mg',
+        instructions: 'Take with breakfast',
+      ),
+      Entry(
+        'Vitamin D',
+        EntryType.medication,
+        DateTime(2026, 12, 1, 8),
+        id: 2,
+        status: EntryStatus.missed,
+      ),
+      Entry('Checkup', EntryType.appointment, DateTime(2026, 12, 9, 9), id: 3),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MedicationsPage(
+            entries: entries,
+            today: today,
+            onEntryTap: opened.add,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Today and upcoming'), findsOneWidget);
+    expect(find.text('Earlier'), findsOneWidget);
+    expect(find.text('Metformin'), findsOneWidget);
+    expect(find.text('Vitamin D'), findsOneWidget);
+    expect(find.text('Checkup'), findsNothing);
+    expect(find.text('Detail'), findsNWidgets(2));
+    expect(find.byType(MedicationDetailCard), findsNothing);
+
+    await tester.tap(find.text('Metformin'));
+    await tester.pumpAndSettle();
+    final card = find.byType(MedicationDetailCard);
+    expect(card, findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.text('500 mg')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('Take with breakfast')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Report update'));
+    expect(opened.single.id, 1);
+
+    // Tapping another row switches the card to that dose.
+    await tester.tap(find.text('Vitamin D'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(MedicationDetailCard),
+        matching: find.text('Missed'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Collapse details'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MedicationDetailCard), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sidebar opens the appointments and medications pages', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    // Wednesday of the current week, so the appointment is always "this week".
+    final midWeek = startOfWeek(
+      DateTime.now(),
+    ).add(const Duration(days: 3, hours: 10));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MainShell(
+          entries: [
+            Entry(
+              'Clinic visit',
+              EntryType.appointment,
+              midWeek,
+              location: 'Care clinic',
+            ),
+            Entry(
+              'Metformin',
+              EntryType.medication,
+              midWeek.add(const Duration(hours: 2)),
+              dosage: '500 mg',
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(MonthCalendar), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Open navigation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Medications'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MedicationsPage), findsOneWidget);
+    expect(find.byType(MonthCalendar), findsNothing);
+    expect(find.text('Metformin'), findsOneWidget);
+    expect(find.text('Clinic visit'), findsNothing);
+
+    await tester.tap(find.byTooltip('Back to home'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MonthCalendar), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Open navigation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Appointments'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppointmentsPage), findsOneWidget);
+    expect(find.text('This Week'), findsOneWidget);
+    expect(find.byType(AppointmentCard), findsOneWidget);
+    expect(find.text('Metformin'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

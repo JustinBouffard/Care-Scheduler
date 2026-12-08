@@ -9,6 +9,7 @@ import '../models/entry.dart';
 import '../widgets/app_sidebar.dart';
 import '../widgets/month_calendar.dart';
 import '../widgets/schedule_card.dart';
+import 'section_pages.dart';
 
 class MainShell extends StatefulWidget {
   final String patientId;
@@ -433,12 +434,7 @@ class _MainShellState extends State<MainShell> {
                                       ),
                                     ),
                                   )
-                                : HomePage(
-                                    key: _homeKey,
-                                    entries: _sectionEntries,
-                                    doctorView: widget.doctorPatientView,
-                                    onEntryTap: _showActivityDetails,
-                                  ),
+                                : _buildSection(),
                           ),
                         ],
                       ),
@@ -453,38 +449,78 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  Widget _buildSection() {
+    return switch (_selectedSection) {
+      1 => AppointmentsPage(
+        entries: _sectionEntries,
+        onEntryTap: _showActivityDetails,
+      ),
+      2 => MedicationsPage(
+        entries: _sectionEntries,
+        doctorView: widget.doctorPatientView,
+        // Doctors get the edit/delete dialog; patients go straight to
+        // reporting how the dose went.
+        onEntryTap: widget.doctorPatientView
+            ? _showActivityDetails
+            : _reportActivityStatus,
+      ),
+      _ => HomePage(
+        key: _homeKey,
+        entries: _sectionEntries,
+        doctorView: widget.doctorPatientView,
+        onEntryTap: _showActivityDetails,
+      ),
+    };
+  }
+
   Widget _buildHeader(bool wide) {
+    final onSubPage = _selectedSection != 0;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
       child: Row(
         children: [
-          if (widget.doctorPatientView || !wide)
+          if (onSubPage || widget.doctorPatientView || !wide)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: IconButton(
-                tooltip: widget.doctorPatientView
+                tooltip: onSubPage
+                    ? 'Back to home'
+                    : widget.doctorPatientView
                     ? 'Back to patients'
                     : 'Open navigation',
                 icon: Icon(
-                  widget.doctorPatientView ? Icons.arrow_back : Icons.menu,
+                  onSubPage || widget.doctorPatientView
+                      ? Icons.arrow_back
+                      : Icons.menu,
+                  color: onSubPage ? const Color(0xFFE5566F) : null,
                 ),
-                onPressed: widget.doctorPatientView
+                onPressed: onSubPage
+                    ? () => setState(() => _selectedSection = 0)
+                    : widget.doctorPatientView
                     ? () => Navigator.of(context).maybePop()
                     : () => _scaffoldKey.currentState?.openDrawer(),
                 visualDensity: VisualDensity.compact,
               ),
             ),
-          Text(
-            widget.doctorPatientView && _selectedSection == 0
-                ? widget.patientName
-                : const [
-                    'Home',
-                    'Appointments',
-                    'Medications',
-                  ][_selectedSection],
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
+          // Expanded + ellipsis so long titles ("Appointments") never push
+          // the patient name and account button off a narrow phone screen.
+          Expanded(
+            child: Text(
+              widget.doctorPatientView && _selectedSection == 0
+                  ? widget.patientName
+                  : const [
+                      'Home',
+                      'Appointments',
+                      'Medications',
+                    ][_selectedSection],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
-          const Spacer(),
           if (widget.doctorPatientView) ...[
             IconButton(
               tooltip: 'Review activity updates',

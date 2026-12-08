@@ -54,6 +54,9 @@ flutter test
 | New activities cannot be scheduled at or before the current time   | Rejects both past and equal-to-now creation times while accepting a future time.                                                   |
 | Patient account opens the main dashboard                           | Authenticates the patient demo account, submits a status update, persists its comment, and verifies the doctor notification event. |
 | Doctor opens a patient dashboard with the shared calendar          | Authenticates the doctor account, creates/edits/deletes an activity, and verifies the patient notification event.                  |
+| Appointments page groups this week, upcoming and earlier | Shows this week's appointments as detail cards, later ones under Upcoming and past ones under Earlier, and opens the tapped one. |
+| Medications page opens and collapses a dose detail card | Lists only medications, opens a detail card with dosage and instructions, switches doses, and closes it with Collapse details. |
+| Sidebar opens the appointments and medications pages | Goes Home → Medications → Back to home → Appointments on a phone-sized screen; each page shows its own layout. |
 
 ## Android release
 
