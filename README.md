@@ -3,13 +3,15 @@
 A Flutter mobile app for coordinating daily care activities between patients and
 doctors.
 
+Click here for the user guide: [User guide](USER_GUIDE.md)
+
 ## Work distribution
 
-| Member                          | GitHub handle   | Responsibilities                                                                   |
-| ------------------------------- | --------------- | ---------------------------------------------------------------------------------- |
-| Justin Bouffard                 | @JustinBouffard | Doctor screen;     |
-| Serena Shushack                 | @Hamington2021  | Main page; |
-| Emmanuelle Isis Mbeugmo Manekeu | @EmmanuelleIsis | Login screen.                                                                      |
+| Member                          | GitHub handle   | Responsibilities |
+| ------------------------------- | --------------- | ---------------- |
+| Justin Bouffard                 | @JustinBouffard | Doctor screen;   |
+| Serena Shushack                 | @Hamington2021  | Main page;       |
+| Emmanuelle Isis Mbeugmo Manekeu | @EmmanuelleIsis | Login screen.    |
 
 ## Doctor workflow
 
@@ -58,23 +60,23 @@ flutter test
 
 ## Automated tests
 
-| Test                                                               | Behavior verified                                                                                                                  |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| SQLite seeds and persists activities per patient                   | Seeds demo rows and keeps one patient's new activity isolated from other patients.                                                 |
-| SQLite edits and deletes activities persist by patient             | Persists edits and removes only the selected patient's activity.                                                                   |
-| SQLite activity changes survive closing and reopening the database | Reopens a file-backed database and confirms insert, edit, and delete results survive.                                              |
-| New activities cannot be scheduled at or before the current time   | Rejects both past and equal-to-now creation times while accepting a future time.                                                   |
-| Patient account opens the main dashboard                           | Authenticates the patient demo account, submits a status update, persists its comment, and verifies the doctor notification event. |
-| Doctor opens a patient dashboard with the shared calendar          | Authenticates the doctor account, creates/edits/deletes an activity, and verifies the patient notification event.                  |
-| Appointments page groups this week, upcoming and earlier           | Shows this week's appointments as detail cards, later ones under Upcoming and past ones under Earlier, and opens the tapped one.   |
-| Medications page opens and collapses a dose detail card            | Lists only medications, opens a detail card with dosage and instructions, switches doses, and closes it with Collapse details.     |
-| Sidebar opens the appointments and medications pages               | Goes Home → Medications → Back to home → Appointments on a phone-sized screen; each page shows its own layout.                     |
-| Sign-in requires both credentials                                  | Submitting the login form without a username or password displays the corresponding required-field messages.                       |
-| Sign-in rejects credentials for the wrong role                     | Entering valid patient credentials while Doctor is selected shows an error and does not invoke the login callback.                 |
-| Password reset validates and updates the account                   | Checks the current password and confirmation, then verifies that the new password signs in.                                        |
-| Password changes verify the current password and persist in SQLite | Rejects an incorrect current password and confirms the changed password authenticates after closing and reopening the database.    |
-| Registered accounts persist and patients have separate profiles | Creates patient and doctor accounts, rejects duplicate usernames, and verifies the patient profile and empty schedule after reopening. |
-| Patient creates an account and signs in to their own profile | Checks confirmation validation and signs in with the newly registered patient account. |
+| Test                                                               | Behavior verified                                                                                                                      |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| SQLite seeds and persists activities per patient                   | Seeds demo rows and keeps one patient's new activity isolated from other patients.                                                     |
+| SQLite edits and deletes activities persist by patient             | Persists edits and removes only the selected patient's activity.                                                                       |
+| SQLite activity changes survive closing and reopening the database | Reopens a file-backed database and confirms insert, edit, and delete results survive.                                                  |
+| New activities cannot be scheduled at or before the current time   | Rejects both past and equal-to-now creation times while accepting a future time.                                                       |
+| Patient account opens the main dashboard                           | Authenticates the patient demo account, submits a status update, persists its comment, and verifies the doctor notification event.     |
+| Doctor opens a patient dashboard with the shared calendar          | Authenticates the doctor account, creates/edits/deletes an activity, and verifies the patient notification event.                      |
+| Appointments page groups this week, upcoming and earlier           | Shows this week's appointments as detail cards, later ones under Upcoming and past ones under Earlier, and opens the tapped one.       |
+| Medications page opens and collapses a dose detail card            | Lists only medications, opens a detail card with dosage and instructions, switches doses, and closes it with Collapse details.         |
+| Sidebar opens the appointments and medications pages               | Goes Home → Medications → Back to home → Appointments on a phone-sized screen; each page shows its own layout.                         |
+| Sign-in requires both credentials                                  | Submitting the login form without a username or password displays the corresponding required-field messages.                           |
+| Sign-in rejects credentials for the wrong role                     | Entering valid patient credentials while Doctor is selected shows an error and does not invoke the login callback.                     |
+| Password reset validates and updates the account                   | Checks the current password and confirmation, then verifies that the new password signs in.                                            |
+| Password changes verify the current password and persist in SQLite | Rejects an incorrect current password and confirms the changed password authenticates after closing and reopening the database.        |
+| Registered accounts persist and patients have separate profiles    | Creates patient and doctor accounts, rejects duplicate usernames, and verifies the patient profile and empty schedule after reopening. |
+| Patient creates an account and signs in to their own profile       | Checks confirmation validation and signs in with the newly registered patient account.                                                 |
 
 ## Android release
 
@@ -99,6 +101,7 @@ Workflow: `.github/workflows/justin-android-release.yml`.
   `care-scheduler-justin-v1.0.0.apk`, uploaded its artifact, and published the
   GitHub Release:
   <https://github.com/JustinBouffard/Care-Scheduler/actions/runs/47582670523>.
+
 ### Emmanuelle's release (Emmanuelle Isis Mbeugmo Manekeu, @EmmanuelleIsis)
 
 Workflow: `.github/workflows/emmanuelle-android-release.yml`.
