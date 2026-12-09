@@ -7,8 +7,8 @@ doctors.
 
 | Member                          | GitHub handle   | Responsibilities                                                                   |
 | ------------------------------- | --------------- | ---------------------------------------------------------------------------------- |
-| Justin Bouffard                 | @JustinBouffard | Doctor screen; Android release workflow, signing and `justin-v1.0.0` release.      |
-| Serena Shushack                 | @Hamington2021  | Main page; Serena's Android release workflow, signing and `serena-v1.0.0` release. |
+| Justin Bouffard                 | @JustinBouffard | Doctor screen;     |
+| Serena Shushack                 | @Hamington2021  | Main page; |
 | Emmanuelle Isis Mbeugmo Manekeu | @EmmanuelleIsis | Login screen.                                                                      |
 
 ## Doctor workflow
