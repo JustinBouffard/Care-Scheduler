@@ -162,8 +162,3 @@ _To be completed by the group._
 ### When notifications appear and how to control them
 
 ### Troubleshooting missing notifications
-
-## 5. Screenshots
-
-_To be completed by the group._ Add labelled screenshots from the released
-Android app alongside the relevant task instructions.
