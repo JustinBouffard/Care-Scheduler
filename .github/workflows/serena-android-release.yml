@@ -90,7 +90,10 @@ jobs:
 
       # Stops a release whose tag doesn't match pubspec.yaml
       # (for example tag serena-v1.0.0 with version 1.0.1+2 in pubspec).
+      # Also saves the version (e.g. 1.0.1) so the release notes below
+      # name the version actually being published.
       - name: Check tag matches pubspec version
+        id: version
         shell: bash
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#serena-v}"
@@ -101,6 +104,7 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME does not match pubspec version $PUBSPEC_VERSION"
             exit 1
           fi
+          echo "version=$TAG_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -173,10 +177,10 @@ jobs:
         with:
           name: Care Scheduler ${{ github.ref_name }}
           body: |
-            First individual Android release for Serena Shushack (Care Scheduler 1.0.0).
+            Individual Android release for Serena Shushack (Care Scheduler ${{ steps.version.outputs.version }}).
 
             Features
-            - Sign in as a patient or a doctor (demo accounts in the README), and change a password locally.
+            - Sign in as a patient or a doctor (demo accounts in the README), create a new patient or doctor account, and change a password locally.
             - Doctors manage a patient list, add patients, and add, edit and delete appointments, medications and other activities on each patient's calendar.
             - Patients see their month calendar and day schedule and report each activity as completed, missed or an issue, with a comment.
             - Activities, patients and status updates are saved in SQLite and remain after the app is closed and reopened.
