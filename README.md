@@ -91,7 +91,6 @@ Workflow: `.github/workflows/justin-android-release.yml`.
   `care-scheduler-justin-v1.0.0.apk`, uploaded its artifact, and published the
   GitHub Release:
   <https://github.com/JustinBouffard/Care-Scheduler/actions/runs/47582670523>.
-
 ### Emmanuelle's release (Emmanuelle Isis Mbeugmo Manekeu, @EmmanuelleIsis)
 
 Workflow: `.github/workflows/emmanuelle-android-release.yml`.
