@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -28,8 +30,34 @@ class LocalActivityNotifications implements ActivityNotifications {
   final bool enabled;
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
+  final StreamController<int> _notificationTapController =
+      StreamController<int>.broadcast();
   bool _initialized = false;
+  bool _pendingActivityHandled = false;
   bool _permissionGranted = true;
+  int? _pendingActivityId;
+
+  Stream<int> get activityNotificationTaps => _notificationTapController.stream;
+
+  int? takePendingActivityId() {
+    if (_pendingActivityHandled) return null;
+    _pendingActivityHandled = true;
+    final id = _pendingActivityId;
+    _pendingActivityId = null;
+    return id;
+  }
+
+  /// Clears any pending activity ID without returning it.
+  /// This should be called when discarding pending notifications.
+  void clearPendingActivityId() {
+    _pendingActivityId = null;
+  }
+
+  void emitActivityNotificationTap(int activityId) {
+    _notificationTapController.add(activityId);
+  }
+
+  Future<void> initialize() => _initialize().then((_) {});
 
   @override
   Future<bool> activityAdded(Entry entry) async {
@@ -43,6 +71,7 @@ class LocalActivityNotifications implements ActivityNotifications {
       title: 'New activity added',
       body: '${entry.title} was added to the patient schedule.',
       notificationDetails: _notificationDetails,
+      payload: id.toString(),
     );
     await _scheduleReminder(entry);
     return permissionGranted;
@@ -64,6 +93,7 @@ class LocalActivityNotifications implements ActivityNotifications {
         title: 'Activity status updated',
         body: '${updated.title} was marked ${updated.status.label}.',
         notificationDetails: _notificationDetails,
+        payload: id.toString(),
       );
     }
     await _scheduleReminder(updated);
@@ -89,7 +119,22 @@ class LocalActivityNotifications implements ActivityNotifications {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
+      onDidReceiveNotificationResponse: (response) {
+        final payload = response.payload;
+        if (payload == null) return;
+        final id = int.tryParse(payload);
+        if (id != null) emitActivityNotificationTap(id);
+      },
     );
+    final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp ?? false) {
+      final payload = launchDetails!.notificationResponse?.payload;
+      final id = payload == null ? null : int.tryParse(payload);
+      if (id != null) {
+        _pendingActivityId = id;
+        _pendingActivityHandled = false;
+      }
+    }
     final androidPlugin = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -113,6 +158,7 @@ class LocalActivityNotifications implements ActivityNotifications {
       scheduledDate: timezone.TZDateTime.from(entry.when, timezone.local),
       notificationDetails: _notificationDetails,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: _requireId(entry).toString(),
     );
   }
 

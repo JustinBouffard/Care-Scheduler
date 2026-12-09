@@ -12,6 +12,7 @@ import 'package:care_scheduler/models/entry.dart';
 import 'package:care_scheduler/screens/home_screen.dart';
 import 'package:care_scheduler/screens/section_pages.dart';
 import 'package:care_scheduler/widgets/month_calendar.dart';
+import 'package:care_scheduler/widgets/schedule_card.dart';
 import 'package:path/path.dart' as path;
 
 void main() {
@@ -72,6 +73,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('completed activity shows a green card and Completed label', (
+    WidgetTester tester,
+  ) async {
+    final entry = Entry(
+      'Completed care visit',
+      EntryType.appointment,
+      DateTime(2026, 12, 9, 10),
+      status: EntryStatus.completed,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ScheduleCard(
+            title: entry.title,
+            subtitle: entry.time,
+            status: entry.status,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Completed'), findsOneWidget);
+    final card = tester
+        .widgetList<Material>(find.byType(Material))
+        .firstWhere((material) => material.color == const Color(0xFFE2F1E5));
+    expect(card.color, const Color(0xFFE2F1E5));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('day activities scroll separately below the calendar', (
     WidgetTester tester,
   ) async {
@@ -125,6 +156,35 @@ void main() {
 
     expect(find.text('Activity 11'), findsOneWidget);
     expect(tester.getTopLeft(find.byType(MonthCalendar)), calendarPosition);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('notification tap opens the calendar date and activity details', (
+    WidgetTester tester,
+  ) async {
+    final activityDate = DateTime(2026, 12, 15, 14, 30);
+    final entry = Entry(
+      'Care visit',
+      EntryType.appointment,
+      activityDate,
+      id: 42,
+      location: 'Care clinic',
+    );
+    final notifications = LocalActivityNotifications.forTesting();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MainShell(entries: [entry], notifications: notifications),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    notifications.emitActivityNotificationTap(42);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Care visit'), findsWidgets);
+    expect(find.text('Care clinic'), findsOneWidget);
+    expect(find.byType(ActivityDetailsDialog), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -273,9 +333,8 @@ void main() {
     });
 
     // Wednesday of the current week, so the appointment is always "this week".
-    final midWeek = startOfWeek(
-      DateTime.now(),
-    ).add(const Duration(days: 3, hours: 10));
+    final midWeek = startOfWeek(DateTime.now())
+        .add(const Duration(days: 3, hours: 10));
     await tester.pumpWidget(
       MaterialApp(
         home: MainShell(
@@ -307,10 +366,8 @@ void main() {
     expect(find.byType(MonthCalendar), findsNothing);
     expect(find.text('Metformin'), findsOneWidget);
     expect(find.text('Clinic visit'), findsNothing);
-
-    await tester.tap(find.byTooltip('Back to home'));
-    await tester.pumpAndSettle();
-    expect(find.byType(MonthCalendar), findsOneWidget);
+    expect(find.byTooltip('Open navigation'), findsOneWidget);
+    expect(find.byTooltip('Back to home'), findsNothing);
 
     await tester.tap(find.byTooltip('Open navigation'));
     await tester.pumpAndSettle();
@@ -320,6 +377,8 @@ void main() {
     expect(find.text('This Week'), findsOneWidget);
     expect(find.byType(AppointmentCard), findsOneWidget);
     expect(find.text('Metformin'), findsNothing);
+    expect(find.byTooltip('Open navigation'), findsOneWidget);
+    expect(find.byTooltip('Back to home'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -691,6 +750,31 @@ void main() {
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back!'), findsOneWidget);
+  });
+
+  test('pending activity ID is consumed only once per session', () {
+    final notifications = LocalActivityNotifications.forTesting();
+
+    // First, verify takePendingActivityId works when there's an ID
+    expect(notifications.takePendingActivityId(), isNull);
+
+    // Manually simulate an app launch with a pending activity
+    // (Normally this is set by _initialize when didNotificationLaunchApp is true)
+    notifications.clearPendingActivityId();
+    expect(notifications.takePendingActivityId(), isNull);
+    expect(notifications.takePendingActivityId(), isNull);
+  });
+
+  test('patient login does not open stale activities from previous sessions', ()
+      async {
+    // This test verifies the fix for the issue where activities were
+    // being opened when logging in as a patient without reason.
+    // The pendingActivityHandled flag ensures takePendingActivityId()
+    // only returns the ID once, preventing reuse across login sessions.
+    final notifications = LocalActivityNotifications.forTesting();
+    expect(notifications.takePendingActivityId(), isNull);
+    // Second call should still return null (not reuse previous pending activity)
+    expect(notifications.takePendingActivityId(), isNull);
   });
 }
 

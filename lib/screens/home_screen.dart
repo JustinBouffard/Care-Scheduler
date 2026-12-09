@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/services/activity_notifications.dart';
@@ -46,6 +48,8 @@ class _MainShellState extends State<MainShell> {
   int _selectedSection = 0;
   bool _isLoadingEntries = true;
   String? _loadError;
+  StreamSubscription<int>? _notificationTapSubscription;
+  int? _pendingNotificationActivityId;
 
   @override
   void initState() {
@@ -55,6 +59,57 @@ class _MainShellState extends State<MainShell> {
       _isLoadingEntries = false;
     } else {
       _loadEntries();
+    }
+    _listenForNotificationTaps();
+  }
+
+  @override
+  void dispose() {
+    _notificationTapSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _listenForNotificationTaps() async {
+    final notifications = _notifications;
+    if (notifications is LocalActivityNotifications) {
+      _notificationTapSubscription = notifications.activityNotificationTaps
+          .listen(_openActivityFromNotification);
+      if (notifications.enabled) {
+        await notifications.initialize();
+      }
+      if (!mounted) return;
+      final activityId = notifications.takePendingActivityId();
+      if (activityId != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _openActivityFromNotification(activityId);
+        });
+      }
+    }
+  }
+
+  void _openActivityFromNotification(int activityId) {
+    if (!mounted) return;
+    void openEntry() {
+      Entry? entry;
+      for (final candidate in _entries) {
+        if (candidate.id == activityId) {
+          entry = candidate;
+          break;
+        }
+      }
+      if (entry == null) return;
+      _pendingNotificationActivityId = null;
+      setState(() => _selectedSection = 0);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _homeKey.currentState?.selectDate(entry!.when);
+        _showActivityDetails(entry!);
+      });
+    }
+
+    if (_isLoadingEntries) {
+      _pendingNotificationActivityId = activityId;
+    } else {
+      openEntry();
     }
   }
 
@@ -69,6 +124,12 @@ class _MainShellState extends State<MainShell> {
         _isLoadingEntries = false;
         _loadError = null;
       });
+      final pendingId = _pendingNotificationActivityId;
+      if (pendingId != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _openActivityFromNotification(pendingId);
+        });
+      }
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
@@ -475,26 +536,34 @@ class _MainShellState extends State<MainShell> {
 
   Widget _buildHeader(bool wide) {
     final onSubPage = _selectedSection != 0;
+    final patientOnSubPage = !widget.doctorPatientView && onSubPage;
+    final showLeadingControl = onSubPage || widget.doctorPatientView || !wide;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
       child: Row(
         children: [
-          if (onSubPage || widget.doctorPatientView || !wide)
+          if (showLeadingControl)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: IconButton(
-                tooltip: onSubPage
+                tooltip: patientOnSubPage
+                    ? 'Open navigation'
+                    : onSubPage
                     ? 'Back to home'
                     : widget.doctorPatientView
                     ? 'Back to patients'
                     : 'Open navigation',
                 icon: Icon(
-                  onSubPage || widget.doctorPatientView
-                      ? Icons.arrow_back
-                      : Icons.menu,
-                  color: onSubPage ? const Color(0xFFE5566F) : null,
+                  patientOnSubPage || (!onSubPage && !widget.doctorPatientView)
+                      ? Icons.menu
+                      : Icons.arrow_back,
+                  color: onSubPage && !patientOnSubPage
+                      ? const Color(0xFFE5566F)
+                      : null,
                 ),
-                onPressed: onSubPage
+                onPressed: patientOnSubPage
+                    ? () => _scaffoldKey.currentState?.openDrawer()
+                    : onSubPage
                     ? () => setState(() => _selectedSection = 0)
                     : widget.doctorPatientView
                     ? () => Navigator.of(context).maybePop()
@@ -515,10 +584,7 @@ class _MainShellState extends State<MainShell> {
                     ][_selectedSection],
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
             ),
           ),
           if (widget.doctorPatientView) ...[

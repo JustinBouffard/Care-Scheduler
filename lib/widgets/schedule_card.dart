@@ -23,12 +23,13 @@ class ScheduleCard extends StatelessWidget {
     final backgroundColor = switch (status) {
       EntryStatus.missed => const Color(0xFFFFE4E4),
       EntryStatus.issue => const Color(0xFFFFF1C2),
+      EntryStatus.completed => const Color(0xFFE2F1E5),
       _ => const Color(0xFFEDEEF0),
     };
     final showStatus =
         status == EntryStatus.missed ||
         status == EntryStatus.issue ||
-        (doctorView && status == EntryStatus.completed);
+        status == EntryStatus.completed;
     return Material(
       color: backgroundColor,
       borderRadius: BorderRadius.circular(14),
