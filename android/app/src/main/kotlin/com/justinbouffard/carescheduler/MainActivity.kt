@@ -1,4 +1,4 @@
-package com.example.care_scheduler
+package com.justinbouffard.carescheduler
 
 import io.flutter.embedding.android.FlutterActivity
 

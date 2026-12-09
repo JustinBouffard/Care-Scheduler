@@ -1,0 +1,189 @@
+name: Serena Android Release
+
+# Runs on Serena's personal release tags (serena-v1.0.0, serena-v1.0.1, ...)
+# and can also be started by hand from the Actions tab (tests only, no release).
+on:
+  push:
+    tags:
+      - 'serena-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two of Serena's releases for the same tag at once.
+concurrency:
+  group: serena-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: '3.47.2'
+  APP_NAME: care-scheduler
+  # Gives Serena's APK its own Android package name
+  # (com.justinbouffard.carescheduler.serena), so it installs next to
+  # the other members' builds instead of replacing them.
+  ANDROID_APP_ID_SUFFIX: .serena
+
+jobs:
+  test:
+    name: Analyze and run the test suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-pub
+
+      # pipefail makes a failed test fail this step, which stops the release job.
+      - name: Run tests
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test --no-pub --reporter expanded 2>&1 | tee serena-test-output.log
+
+      - name: Write test summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Serena's test results"
+            echo
+            echo '```'
+            tail -n 25 serena-test-output.log || echo "No test output was produced."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serena-test-output-${{ github.run_number }}
+          path: serena-test-output.log
+          if-no-files-found: ignore
+
+  release:
+    name: Build and publish Serena's signed APK
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'serena-v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      # Stops a release whose tag doesn't match pubspec.yaml
+      # (for example tag serena-v1.0.0 with version 1.0.1+2 in pubspec).
+      - name: Check tag matches pubspec version
+        shell: bash
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#serena-v}"
+          PUBSPEC_VERSION="$(grep -E '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*//; s/\+.*//')"
+          echo "Tag version:     $TAG_VERSION"
+          echo "pubspec version: $PUBSPEC_VERSION"
+          if [ "$TAG_VERSION" != "$PUBSPEC_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pubspec version $PUBSPEC_VERSION"
+            exit 1
+          fi
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Prepare Serena's signing key
+        env:
+          SERENA_ANDROID_KEYSTORE_BASE64: ${{ secrets.SERENA_ANDROID_KEYSTORE_BASE64 }}
+          SERENA_ANDROID_STORE_PASSWORD: ${{ secrets.SERENA_ANDROID_STORE_PASSWORD }}
+          SERENA_ANDROID_KEY_ALIAS: ${{ secrets.SERENA_ANDROID_KEY_ALIAS }}
+          SERENA_ANDROID_KEY_PASSWORD: ${{ secrets.SERENA_ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          for name in SERENA_ANDROID_KEYSTORE_BASE64 SERENA_ANDROID_STORE_PASSWORD SERENA_ANDROID_KEY_ALIAS SERENA_ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository secret $name is missing"
+              exit 1
+            fi
+          done
+          printf '%s' "$SERENA_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/serena-release-key.jks"
+
+      - name: Build signed APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/serena-release-key.jks
+          ANDROID_STORE_PASSWORD: ${{ secrets.SERENA_ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.SERENA_ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.SERENA_ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release
+
+      - name: Verify APK is signed with Serena's key
+        shell: bash
+        run: |
+          APK_SIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$APK_SIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Name APK and write checksum
+        id: apk
+        shell: bash
+        run: |
+          APK_NAME="${APP_NAME}-${GITHUB_REF_NAME}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$APK_NAME"
+          sha256sum "$APK_NAME" > "$APK_NAME.sha256"
+          echo "name=$APK_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Remove signing key from runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/serena-release-key.jks"
+
+      - name: Keep APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APP_NAME }}-${{ github.ref_name }}
+          path: |
+            ${{ steps.apk.outputs.name }}
+            ${{ steps.apk.outputs.name }}.sha256
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Care Scheduler ${{ github.ref_name }}
+          body: |
+            First individual Android release for Serena Shushack (Care Scheduler 1.0.0).
+
+            Features
+            - Sign in as a patient or a doctor (demo accounts in the README), with password recovery.
+            - Doctors manage a patient list, add patients, and add, edit and delete appointments, medications and other activities on each patient's calendar.
+            - Patients see their month calendar and day schedule and report each activity as completed, missed or an issue, with a comment.
+            - Activities, patients and status updates are saved in SQLite and remain after the app is closed and reopened.
+            - Local notifications: new activities notify the patient and schedule a reminder, edits reschedule it, deletions cancel it, and status updates notify the doctor.
+
+            Install: download the APK below, allow installs from this source when Android asks, then open Care Scheduler and allow notifications.
+            Package: com.justinbouffard.carescheduler.serena
+          files: |
+            ${{ steps.apk.outputs.name }}
+            ${{ steps.apk.outputs.name }}.sha256

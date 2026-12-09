@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import 'package:care_scheduler/screens/login_screen.dart';
 import 'package:care_scheduler/screens/password_recovery_screen.dart';

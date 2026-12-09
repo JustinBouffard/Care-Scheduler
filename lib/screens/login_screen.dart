@@ -1,8 +1,8 @@
+import 'package:flutter/material.dart';
 
-import 'package:material_ui/material_ui.dart';
+import '../core/services/demo_auth_service.dart';
+import '../models/account_role.dart';
 import 'password_recovery_screen.dart';
-
-enum AccountRole { doctor, caregiver }
 
 class LoginScreen extends StatefulWidget {
   final ValueChanged<AccountRole>? onLogin;
@@ -18,15 +18,15 @@ class _LoginScreenState extends State<LoginScreen> {
   static const Color lightPurple = Color(0xFFF0EAFB);
 
   final _formKey = GlobalKey<FormState>();
-  final _staffIdController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  AccountRole _selectedRole = AccountRole.doctor;
+  AccountRole _selectedRole = AccountRole.patient;
   bool _obscurePassword = true;
 
   @override
   void dispose() {
-    _staffIdController.dispose();
+    _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -34,17 +34,25 @@ class _LoginScreenState extends State<LoginScreen> {
   void _signIn() {
     if (!_formKey.currentState!.validate()) return;
 
-    if (widget.onLogin != null) {
-      widget.onLogin!(_selectedRole);
-    } else {
+    final accountRole = DemoAuthService.authenticate(
+      username: _usernameController.text,
+      password: _passwordController.text,
+    );
+    if (accountRole == null || accountRole != _selectedRole) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Login navigation will be connected once the dashboards are ready.',
-          ),
-        ),
+        const SnackBar(content: Text('Incorrect username, password, or role.')),
       );
+      return;
     }
+
+    if (widget.onLogin != null) {
+      widget.onLogin!(accountRole);
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Signed in to the demo account.')),
+    );
   }
 
   @override
@@ -54,10 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: 32,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: Form(
@@ -65,7 +70,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Logo and application name
                     Column(
                       children: [
                         Container(
@@ -93,17 +97,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 4),
                         const Text(
                           'Your care, organized.',
-                          style: TextStyle(
-                            color: Colors.black54,
-                            fontSize: 14,
-                          ),
+                          style: TextStyle(color: Colors.black54, fontSize: 14),
                         ),
                       ],
                     ),
 
                     const SizedBox(height: 44),
 
-                    // Welcome message
                     const Text(
                       'Welcome back!',
                       style: TextStyle(
@@ -114,16 +114,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Sign in to continue to your account.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.black54,
-                      ),
+                      'Sign in with your demo account to continue.',
+                      style: TextStyle(fontSize: 14, color: Colors.black54),
                     ),
 
                     const SizedBox(height: 28),
 
-                    // Role selection
                     const Text(
                       'Select your role',
                       style: TextStyle(
@@ -145,8 +141,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _buildRoleCard(
-                            role: AccountRole.caregiver,
-                            label: 'Caregiver',
+                            role: AccountRole.patient,
+                            label: 'Patient',
                             icon: Icons.people_outline_rounded,
                           ),
                         ),
@@ -155,9 +151,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 26),
 
-                    // Staff ID field
                     const Text(
-                      'Staff ID',
+                      'Username',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
@@ -165,15 +160,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
-                      controller: _staffIdController,
+                      controller: _usernameController,
                       keyboardType: TextInputType.text,
                       decoration: _inputDecoration(
-                        hint: 'Enter your staff ID',
+                        hint: 'Enter your username',
                         icon: Icons.badge_outlined,
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your staff ID.';
+                          return 'Please enter your username.';
                         }
                         return null;
                       },
@@ -181,7 +176,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 20),
 
-                    // Password field
                     const Text(
                       'Password',
                       style: TextStyle(
@@ -193,24 +187,25 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
-                      decoration: _inputDecoration(
-                        hint: 'Enter your password',
-                        icon: Icons.lock_outline_rounded,
-                      ).copyWith(
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            color: Colors.black45,
+                      decoration:
+                          _inputDecoration(
+                            hint: 'Enter your password',
+                            icon: Icons.lock_outline_rounded,
+                          ).copyWith(
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                color: Colors.black45,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
+                              },
+                            ),
                           ),
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
-                        ),
-                      ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'Please enter your password.';
@@ -221,14 +216,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 28),
 
-                    // Forgot password
                     Center(
                       child: TextButton(
                         onPressed: () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => const PasswordRecoveryScreen(),
+                              builder: (context) =>
+                                  const PasswordRecoveryScreen(),
                             ),
                           );
                         },
@@ -242,7 +237,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                    // Sign in button
                     SizedBox(
                       height: 52,
                       child: ElevatedButton(
@@ -301,11 +295,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         child: Column(
           children: [
-            Icon(
-              icon,
-              color: primaryPurple,
-              size: 30,
-            ),
+            Icon(icon, color: primaryPurple, size: 30),
             const SizedBox(height: 8),
             Text(
               label,
@@ -327,21 +317,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(
-        color: Colors.black38,
-        fontSize: 14,
-      ),
-      prefixIcon: Icon(
-        icon,
-        color: Colors.black45,
-        size: 21,
-      ),
+      hintStyle: const TextStyle(color: Colors.black38, fontSize: 14),
+      prefixIcon: Icon(icon, color: Colors.black45, size: 21),
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 16,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Color(0xFFD9DCE3)),
@@ -352,10 +332,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(
-          color: primaryPurple,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: primaryPurple, width: 1.5),
       ),
     );
   }

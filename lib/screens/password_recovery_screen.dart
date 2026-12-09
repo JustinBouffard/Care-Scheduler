@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 class PasswordRecoveryScreen extends StatefulWidget {
   const PasswordRecoveryScreen({super.key});
@@ -9,13 +9,13 @@ class PasswordRecoveryScreen extends StatefulWidget {
 
 class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _staffIdController = TextEditingController();
+  final _usernameController = TextEditingController();
 
   static const Color primaryPurple = Color(0xFF7654B8);
 
   @override
   void dispose() {
-    _staffIdController.dispose();
+    _usernameController.dispose();
     super.dispose();
   }
 
@@ -105,7 +105,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                                 ),
                                 const SizedBox(height: 40),
                                 const Text(
-                                  'Staff ID',
+                                  'Username',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w600,
                                     fontSize: 14,
@@ -113,10 +113,10 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 TextFormField(
-                                  controller: _staffIdController,
+                                  controller: _usernameController,
                                   keyboardType: TextInputType.text,
                                   decoration: InputDecoration(
-                                    hintText: 'Enter your staff ID',
+                                    hintText: 'Enter your username',
                                     prefixIcon: const Icon(
                                       Icons.badge_outlined,
                                       color: Colors.grey,
@@ -140,7 +140,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                                   ),
                                   validator: (value) {
                                     if (value == null || value.trim().isEmpty) {
-                                      return 'Please enter your staff ID.';
+                                      return 'Please enter your username.';
                                     }
                                     return null;
                                   },

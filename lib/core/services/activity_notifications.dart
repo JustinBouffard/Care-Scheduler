@@ -1,0 +1,140 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest.dart' as timezone_data;
+import 'package:timezone/timezone.dart' as timezone;
+
+import '../../models/entry.dart';
+
+abstract interface class ActivityNotifications {
+  Future<bool> activityAdded(Entry entry);
+  Future<bool> activityUpdated(Entry previous, Entry updated);
+  Future<void> activityDeleted(Entry entry);
+}
+
+class LocalActivityNotifications implements ActivityNotifications {
+  LocalActivityNotifications._({this.enabled = true});
+
+  static final LocalActivityNotifications instance =
+      LocalActivityNotifications._();
+
+  factory LocalActivityNotifications.forTesting() =>
+      LocalActivityNotifications._(enabled: false);
+
+  static const _channelId = 'activity_reminders';
+  static const _channelName = 'Activity reminders';
+  static const _eventIdOffset = 1000000000;
+
+  final bool enabled;
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
+  bool _initialized = false;
+  bool _permissionGranted = true;
+
+  @override
+  Future<bool> activityAdded(Entry entry) async {
+    if (!enabled || defaultTargetPlatform != TargetPlatform.android) {
+      return true;
+    }
+    final permissionGranted = await _initialize();
+    final id = _requireId(entry);
+    await _plugin.show(
+      id: _eventId(id),
+      title: 'New activity added',
+      body: '${entry.title} was added to the patient schedule.',
+      notificationDetails: _notificationDetails,
+    );
+    await _scheduleReminder(entry);
+    return permissionGranted;
+  }
+
+  @override
+  Future<bool> activityUpdated(Entry previous, Entry updated) async {
+    if (!enabled || defaultTargetPlatform != TargetPlatform.android) {
+      return true;
+    }
+    final permissionGranted = await _initialize();
+    final id = _requireId(updated);
+    await _plugin.cancel(id: id);
+    await _plugin.cancel(id: _eventId(id));
+
+    if (previous.status != updated.status) {
+      await _plugin.show(
+        id: _eventId(id),
+        title: 'Activity status updated',
+        body: '${updated.title} was marked ${updated.status.label}.',
+        notificationDetails: _notificationDetails,
+      );
+    }
+    await _scheduleReminder(updated);
+    return permissionGranted;
+  }
+
+  @override
+  Future<void> activityDeleted(Entry entry) async {
+    if (!enabled || defaultTargetPlatform != TargetPlatform.android) return;
+    await _initialize();
+    final id = _requireId(entry);
+    await _plugin.cancel(id: id);
+    await _plugin.cancel(id: _eventId(id));
+  }
+
+  Future<bool> _initialize() async {
+    if (_initialized) return _permissionGranted;
+
+    timezone_data.initializeTimeZones();
+    final localTimezone = await FlutterTimezone.getLocalTimezone();
+    timezone.setLocalLocation(timezone.getLocation(localTimezone.identifier));
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      ),
+    );
+    final androidPlugin = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    _permissionGranted =
+        await androidPlugin?.requestNotificationsPermission() ?? true;
+    _initialized = true;
+    return _permissionGranted;
+  }
+
+  Future<void> _scheduleReminder(Entry entry) async {
+    if (entry.status != EntryStatus.scheduled ||
+        !entry.when.isAfter(DateTime.now())) {
+      return;
+    }
+
+    await _plugin.zonedSchedule(
+      id: _requireId(entry),
+      title: 'Upcoming activity',
+      body: entry.title,
+      scheduledDate: timezone.TZDateTime.from(entry.when, timezone.local),
+      notificationDetails: _notificationDetails,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  }
+
+  int _requireId(Entry entry) {
+    final id = entry.id;
+    if (id == null) {
+      throw StateError(
+        'Cannot notify about an activity without its database id.',
+      );
+    }
+    return id;
+  }
+
+  int _eventId(int activityId) => activityId + _eventIdOffset;
+
+  NotificationDetails get _notificationDetails => const NotificationDetails(
+    android: AndroidNotificationDetails(
+      _channelId,
+      _channelName,
+      channelDescription: 'Notifications for care activities and reminders.',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+  );
+}
