@@ -60,6 +60,18 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Check tag matches pubspec version
+        shell: bash
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#justin-v}"
+          PUBSPEC_VERSION="$(grep -E '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*//; s/\+.*//')"
+          echo "Tag version:     $TAG_VERSION"
+          echo "pubspec version: $PUBSPEC_VERSION"
+          if [ "$TAG_VERSION" != "$PUBSPEC_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pubspec version $PUBSPEC_VERSION"
+            exit 1
+          fi
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -115,7 +127,8 @@ jobs:
         with:
           name: Care Scheduler ${{ github.ref_name }}
           body: |
-            First individual Android release for Justin.
+            Updated individual Android release for Justin.
 
-            Includes SQLite-backed activity scheduling, status updates, and local notifications.
+            Features include SQLite-backed activity scheduling, patient status updates,
+            Android local notifications, and local password changes saved securely in SQLite.
           files: care-scheduler-${{ github.ref_name }}.apk
