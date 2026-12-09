@@ -8,7 +8,7 @@ doctors.
 | Member                          | GitHub handle   | Responsibilities                                                                   |
 | ------------------------------- | --------------- | ---------------------------------------------------------------------------------- |
 | Justin Bouffard                 | @JustinBouffard | Doctor screen.                                                                     |
-| Serena Shushack                 | @Hamington2021  | Main page; Serena's Android release workflow, signing and `serena-v1.0.0` release. |
+| Serena Shushack                 | @Hamington2021  | Main page; |
 | Emmanuelle Isis Mbeugmo Manekeu | @EmmanuelleIsis | Login screen.                                                                      |
 
 ## Doctor workflow
@@ -62,10 +62,6 @@ flutter test
 | Password recovery validates and accepts a username | The recovery form rejects an empty username and shows its organization-handled confirmation after a username is entered. |
 
 ## Android release
-
-Workflow: `.github/workflows/justin-android-release.yml`. It tests manually and
-publishes a signed APK from `justin-v*` tags. Configure its four
-`JUSTIN_ANDROID_*` GitHub secrets before release.
 
 ### Emmanuelle's release (Emmanuelle Isis Mbeugmo Manekeu, @EmmanuelleIsis)
 
