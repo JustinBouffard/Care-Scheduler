@@ -10,7 +10,7 @@ Click here for the user guide: [User guide](USER_GUIDE.md)
 | Member                          | GitHub handle   | Responsibilities |
 | ------------------------------- | --------------- | ---------------- |
 | Justin Bouffard                 | @JustinBouffard | Doctor screen;   |
-| Serena Shushack                 | @Hamington2021  | Main page;       |
+| Serena Shushack                 | @Hamington2021  | Main page; Appointments and Medications pages and their tests; Serena's release workflow; user guide sections "Navigate the patient schedule" and "Report an activity update" |
 | Emmanuelle Isis Mbeugmo Manekeu | @EmmanuelleIsis | Login screen.    |
 
 ## Doctor workflow

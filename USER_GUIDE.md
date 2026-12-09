@@ -56,7 +56,94 @@ _To be completed by the group._
 
 ### Navigate the patient schedule
 
+_Written by Serena Shushack_
+
+**Goal:** See what you have scheduled on any day, and review all your
+appointments and medications in one place.
+
+**Start from:** the **Home** page, which opens after you sign in as a patient.
+
+#### See a day's activities on Home
+
+1. Look at the month calendar at the top of **Home**. Today is selected when
+   the page opens, and days that have activities are marked.
+2. Tap the left or right arrow beside the month name to move to the previous
+   or next month.
+3. Tap a day to select it.
+
+**Expected result:** the activities for that day appear under the calendar,
+in time order. Each card shows the activity's name, its time and its status:
+**Awaiting update**, **Completed**, **Missed** or **Issue reported**. If the
+day has no activities, the app shows **Nothing scheduled for this day.**
+
+#### Move between pages
+
+1. Tap the menu icon (☰, **Open navigation**) at the top left.
+2. In the side menu, tap **Home**, **Appointments** or **Medications**.
+
+**Expected result:** the page title at the top changes to the page you
+chose. To go to another page, open the menu again and tap its name.
+
+#### Review your appointments
+
+1. Open the menu and tap **Appointments**.
+2. Read the **This Week** section: each appointment this week shows as a card
+   with its date and time, description, **Important information**, location
+   and **Personal Notes**.
+3. Scroll down to **Upcoming** for appointments after this week, and to
+   **Earlier** for past appointments. Each row shows the name, the location
+   and the date.
+4. Tap any appointment to open its details.
+
+**Expected result:** a details window shows the appointment's type, time,
+location, instructions and description. Tap **Close** to return, or
+**Report update** to report on it (see the next task). If there are none,
+the page shows **No appointments this week.** or **No upcoming
+appointments.**
+
+#### Review your medications
+
+1. Open the menu and tap **Medications**.
+2. Doses are listed under **Today and upcoming**, with past doses under
+   **Earlier**.
+3. Tap a dose to open its detail card at the bottom of the screen.
+
+**Expected result:** the card shows the medication name, dosage, **When**,
+**Status**, **Instructions**, **Description** and **Patient notes**. Tap
+another dose to switch the card to it, or tap the **Collapse details** button
+at the card's top right to close it. If no medications are scheduled, the
+page shows **No medications scheduled.**
+
 ### Report an activity update
+
+_Written by Serena Shushack_
+
+**Goal:** Tell your doctor whether you completed an activity, missed it, or
+had a problem with it.
+
+**Start from:** an activity on **Home**, an appointment on **Appointments**,
+or a dose's detail card on **Medications**.
+
+1. Open the activity:
+    - On **Home** or **Appointments**, tap the activity, then tap
+      **Report update** in the details window.
+    - On **Medications**, tap the dose, then tap **Report update** at the
+      bottom of its detail card.
+2. In the **Update activity status** window, open the **Status** list and
+   choose **Completed**, **Missed** or **Issue reported**.
+3. Optionally, type a note in **Comment (optional)**, for example why you
+   missed a dose.
+4. Tap **Save update**. To leave without saving, tap **Cancel**.
+
+**Expected result:** the window closes and the activity's status badge
+changes to the status you chose. Your comment appears under **Personal
+Notes** (Appointments) or **Patient notes** (Medications). Your doctor
+receives a notification about the update. The status and comment are saved
+on the device and are still there after you close and reopen the app.
+
+If the app shows **Enable notifications to receive activity updates.**, your
+update was saved, but notifications are turned off. See **Allow
+notifications** in section 2 to turn them on.
 
 ### Add and view patients
 
