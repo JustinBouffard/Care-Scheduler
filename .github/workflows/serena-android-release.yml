@@ -176,7 +176,7 @@ jobs:
             First individual Android release for Serena Shushack (Care Scheduler 1.0.0).
 
             Features
-            - Sign in as a patient or a doctor (demo accounts in the README), with password recovery.
+            - Sign in as a patient or a doctor (demo accounts in the README), and change a password locally.
             - Doctors manage a patient list, add patients, and add, edit and delete appointments, medications and other activities on each patient's calendar.
             - Patients see their month calendar and day schedule and report each activity as completed, missed or an issue, with a comment.
             - Activities, patients and status updates are saved in SQLite and remain after the app is closed and reopened.

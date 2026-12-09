@@ -33,24 +33,15 @@ class LocalActivityNotifications implements ActivityNotifications {
   final StreamController<int> _notificationTapController =
       StreamController<int>.broadcast();
   bool _initialized = false;
-  bool _pendingActivityHandled = false;
   bool _permissionGranted = true;
   int? _pendingActivityId;
 
   Stream<int> get activityNotificationTaps => _notificationTapController.stream;
 
   int? takePendingActivityId() {
-    if (_pendingActivityHandled) return null;
-    _pendingActivityHandled = true;
     final id = _pendingActivityId;
     _pendingActivityId = null;
     return id;
-  }
-
-  /// Clears any pending activity ID without returning it.
-  /// This should be called when discarding pending notifications.
-  void clearPendingActivityId() {
-    _pendingActivityId = null;
   }
 
   void emitActivityNotificationTap(int activityId) {
@@ -132,7 +123,6 @@ class LocalActivityNotifications implements ActivityNotifications {
       final id = payload == null ? null : int.tryParse(payload);
       if (id != null) {
         _pendingActivityId = id;
-        _pendingActivityHandled = false;
       }
     }
     final androidPlugin = _plugin

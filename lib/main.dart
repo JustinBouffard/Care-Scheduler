@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/services/activity_notifications.dart';
+import 'core/services/demo_auth_service.dart';
 import 'core/services/entry_database.dart';
 import 'features/doctor/doctor_dashboard.dart';
 import 'models/account_role.dart';
@@ -44,6 +45,15 @@ class _DemoFlow extends StatefulWidget {
 
 class _DemoFlowState extends State<_DemoFlow> {
   _DemoScreen _screen = _DemoScreen.login;
+  late final DemoAuthService _authService;
+
+  @override
+  void initState() {
+    super.initState();
+    _authService = DemoAuthService(
+      database: widget.database ?? EntryDatabase.instance,
+    );
+  }
 
   void _signIn(AccountRole role) {
     setState(() {
@@ -60,7 +70,10 @@ class _DemoFlowState extends State<_DemoFlow> {
   @override
   Widget build(BuildContext context) {
     return switch (_screen) {
-      _DemoScreen.login => LoginScreen(onLogin: _signIn),
+      _DemoScreen.login => LoginScreen(
+        authService: _authService,
+        onLogin: _signIn,
+      ),
       _DemoScreen.main => MainShell(
         database: widget.database,
         notifications: widget.notifications,

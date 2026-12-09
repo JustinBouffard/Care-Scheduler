@@ -34,7 +34,7 @@ class EntryDatabase {
     _database = await factory.openDatabase(
       databasePath,
       options: OpenDatabaseOptions(
-        version: 2,
+        version: 3,
         onCreate: _createDatabase,
         onUpgrade: _upgradeDatabase,
       ),
@@ -55,6 +55,7 @@ class EntryDatabase {
     await _createPatientsTable(db);
     await _seedPatients(db);
     await _createActivitiesTable(db);
+    await _createDemoCredentialsTable(db);
 
     final seedEntries = createSampleEntries();
     final batch = db.batch();
@@ -75,6 +76,20 @@ class EntryDatabase {
       await _createPatientsTable(db);
       await _seedPatients(db);
     }
+    if (oldVersion < 3) {
+      await _createDemoCredentialsTable(db);
+    }
+  }
+
+  Future<void> _createDemoCredentialsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE demo_credentials (
+        username TEXT PRIMARY KEY COLLATE NOCASE,
+        role TEXT NOT NULL,
+        password_salt TEXT NOT NULL,
+        password_hash TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> _createPatientsTable(Database db) async {
@@ -184,6 +199,39 @@ class EntryDatabase {
     if (affected != 1) {
       throw StateError('The activity was not found in the database.');
     }
+  }
+
+  Future<({String role, String salt, String passwordHash})?> getDemoCredential(
+    String username,
+  ) async {
+    final rows = await (await _db).query(
+      'demo_credentials',
+      where: 'username = ?',
+      whereArgs: [username.trim().toLowerCase()],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+
+    final row = rows.first;
+    return (
+      role: row['role']! as String,
+      salt: row['password_salt']! as String,
+      passwordHash: row['password_hash']! as String,
+    );
+  }
+
+  Future<void> saveDemoCredential({
+    required String username,
+    required String role,
+    required String salt,
+    required String passwordHash,
+  }) async {
+    await (await _db).insert('demo_credentials', {
+      'username': username.trim().toLowerCase(),
+      'role': role,
+      'password_salt': salt,
+      'password_hash': passwordHash,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<void> close() async {

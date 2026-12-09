@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../core/services/demo_auth_service.dart';
 import '../models/account_role.dart';
-import 'password_recovery_screen.dart';
+import 'password_reset_screen.dart';
 
 class LoginScreen extends StatefulWidget {
+  final DemoAuthService authService;
   final ValueChanged<AccountRole>? onLogin;
 
-  const LoginScreen({super.key, this.onLogin});
+  const LoginScreen({super.key, required this.authService, this.onLogin});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -23,6 +24,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   AccountRole _selectedRole = AccountRole.patient;
   bool _obscurePassword = true;
+  bool _isSigningIn = false;
 
   @override
   void dispose() {
@@ -31,28 +33,40 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _signIn() {
+  Future<void> _signIn() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final accountRole = DemoAuthService.authenticate(
-      username: _usernameController.text,
-      password: _passwordController.text,
-    );
-    if (accountRole == null || accountRole != _selectedRole) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Incorrect username, password, or role.')),
+    setState(() => _isSigningIn = true);
+    try {
+      final accountRole = await widget.authService.authenticate(
+        username: _usernameController.text,
+        password: _passwordController.text,
       );
-      return;
-    }
+      if (!mounted) return;
+      if (accountRole == null || accountRole != _selectedRole) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Incorrect username, password, or role.'),
+          ),
+        );
+        return;
+      }
 
-    if (widget.onLogin != null) {
-      widget.onLogin!(accountRole);
-      return;
-    }
+      if (widget.onLogin != null) {
+        widget.onLogin!(accountRole);
+        return;
+      }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Signed in to the demo account.')),
-    );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Signed in to the demo account.')),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Unable to sign in: $error')));
+    } finally {
+      if (mounted) setState(() => _isSigningIn = false);
+    }
   }
 
   @override
@@ -222,13 +236,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) =>
-                                  const PasswordRecoveryScreen(),
+                              builder: (context) => PasswordResetScreen(
+                                authService: widget.authService,
+                              ),
                             ),
                           );
                         },
-                        child: const Text(
-                          'Forgot password?',
+                        child: Text(
+                          'Reset password',
                           style: TextStyle(
                             color: primaryPurple,
                             fontWeight: FontWeight.w600,
@@ -240,7 +255,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     SizedBox(
                       height: 52,
                       child: ElevatedButton(
-                        onPressed: _signIn,
+                        onPressed: _isSigningIn ? null : _signIn,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryPurple,
                           foregroundColor: Colors.white,
@@ -249,8 +264,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
-                          'Sign In',
+                        child: Text(
+                          _isSigningIn ? 'Signing in...' : 'Sign In',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,

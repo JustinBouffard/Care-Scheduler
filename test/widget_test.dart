@@ -525,6 +525,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).last, 'Patient123!');
     await tester.ensureVisible(find.text('Sign In'));
     await tester.tap(find.text('Sign In'));
+    await _waitForAuthentication(tester);
     await _waitForDatabase(tester);
     await tester.pumpAndSettle();
 
@@ -577,6 +578,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).last, 'Doctor123!');
     await tester.ensureVisible(find.text('Sign In'));
     await tester.tap(find.text('Sign In'));
+    await _waitForAuthentication(tester);
     await _waitForDatabase(tester);
     await tester.pumpAndSettle();
 
@@ -751,31 +753,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Welcome back!'), findsOneWidget);
   });
-
-  test('pending activity ID is consumed only once per session', () {
-    final notifications = LocalActivityNotifications.forTesting();
-
-    // First, verify takePendingActivityId works when there's an ID
-    expect(notifications.takePendingActivityId(), isNull);
-
-    // Manually simulate an app launch with a pending activity
-    // (Normally this is set by _initialize when didNotificationLaunchApp is true)
-    notifications.clearPendingActivityId();
-    expect(notifications.takePendingActivityId(), isNull);
-    expect(notifications.takePendingActivityId(), isNull);
-  });
-
-  test('patient login does not open stale activities from previous sessions', ()
-      async {
-    // This test verifies the fix for the issue where activities were
-    // being opened when logging in as a patient without reason.
-    // The pendingActivityHandled flag ensures takePendingActivityId()
-    // only returns the ID once, preventing reuse across login sessions.
-    final notifications = LocalActivityNotifications.forTesting();
-    expect(notifications.takePendingActivityId(), isNull);
-    // Second call should still return null (not reuse previous pending activity)
-    expect(notifications.takePendingActivityId(), isNull);
-  });
 }
 
 Future<void> _waitForDatabase(WidgetTester tester) async {
@@ -784,6 +761,17 @@ Future<void> _waitForDatabase(WidgetTester tester) async {
     () => Future<void>.delayed(const Duration(milliseconds: 250)),
   );
   await tester.pump();
+}
+
+Future<void> _waitForAuthentication(WidgetTester tester) async {
+  for (var attempt = 0; attempt < 200; attempt++) {
+    await tester.pump(const Duration(milliseconds: 5));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 1)),
+    );
+    if (find.text('Signing in...').evaluate().isEmpty) return;
+  }
+  fail('Timed out waiting for sign-in to finish.');
 }
 
 class _RecordingActivityNotifications implements ActivityNotifications {

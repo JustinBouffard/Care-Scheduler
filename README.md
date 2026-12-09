@@ -7,7 +7,7 @@ doctors.
 
 | Member                          | GitHub handle   | Responsibilities                                                                   |
 | ------------------------------- | --------------- | ---------------------------------------------------------------------------------- |
-| Justin Bouffard                 | @JustinBouffard | Doctor screen.                                                                     |
+| Justin Bouffard                 | @JustinBouffard | Doctor screen; Android release workflow, signing and `justin-v1.0.0` release.      |
 | Serena Shushack                 | @Hamington2021  | Main page; Serena's Android release workflow, signing and `serena-v1.0.0` release. |
 | Emmanuelle Isis Mbeugmo Manekeu | @EmmanuelleIsis | Login screen.                                                                      |
 
@@ -36,6 +36,12 @@ Choose the matching role on the sign-in screen and use one of these accounts:
 | Patient | `patient.demo` | `Patient123!` |
 | Doctor  | `doctor.demo`  | `Doctor123!`  |
 
+Select **Reset password** on the sign-in screen to change a demo account's
+password. Enter its username and current password, then a new password twice.
+The new password is stored in SQLite as a salted PBKDF2 hash and remains active
+after restarting the app. This is local demo-account management, not a remote
+password-recovery service.
+
 ## Run and test
 
 ```sh
@@ -54,18 +60,37 @@ flutter test
 | New activities cannot be scheduled at or before the current time   | Rejects both past and equal-to-now creation times while accepting a future time.                                                   |
 | Patient account opens the main dashboard                           | Authenticates the patient demo account, submits a status update, persists its comment, and verifies the doctor notification event. |
 | Doctor opens a patient dashboard with the shared calendar          | Authenticates the doctor account, creates/edits/deletes an activity, and verifies the patient notification event.                  |
-| Appointments page groups this week, upcoming and earlier | Shows this week's appointments as detail cards, later ones under Upcoming and past ones under Earlier, and opens the tapped one. |
-| Medications page opens and collapses a dose detail card | Lists only medications, opens a detail card with dosage and instructions, switches doses, and closes it with Collapse details. |
-| Sidebar opens the appointments and medications pages | Goes Home → Medications → Back to home → Appointments on a phone-sized screen; each page shows its own layout. |
-| Sign-in requires both credentials | Submitting the login form without a username or password displays the corresponding required-field messages. |
-| Sign-in rejects credentials for the wrong role | Entering valid patient credentials while Doctor is selected shows an error and does not invoke the login callback. |
-| Password recovery validates and accepts a username | The recovery form rejects an empty username and shows its organization-handled confirmation after a username is entered. |
+| Appointments page groups this week, upcoming and earlier           | Shows this week's appointments as detail cards, later ones under Upcoming and past ones under Earlier, and opens the tapped one.   |
+| Medications page opens and collapses a dose detail card            | Lists only medications, opens a detail card with dosage and instructions, switches doses, and closes it with Collapse details.     |
+| Sidebar opens the appointments and medications pages               | Goes Home → Medications → Back to home → Appointments on a phone-sized screen; each page shows its own layout.                     |
+| Sign-in requires both credentials                                  | Submitting the login form without a username or password displays the corresponding required-field messages.                       |
+| Sign-in rejects credentials for the wrong role                     | Entering valid patient credentials while Doctor is selected shows an error and does not invoke the login callback.                 |
+| Password reset validates and updates the account                   | Checks the current password and confirmation, then verifies that the new password signs in.                                        |
+| Password changes verify the current password and persist in SQLite | Rejects an incorrect current password and confirms the changed password authenticates after closing and reopening the database.    |
 
 ## Android release
 
-Workflow: `.github/workflows/justin-android-release.yml`. It tests manually and
-publishes a signed APK from `justin-v*` tags. Configure its four
-`JUSTIN_ANDROID_*` GitHub secrets before release.
+### Justin's release (Justin Bouffard, @JustinBouffard)
+
+Workflow: `.github/workflows/justin-android-release.yml`.
+
+- **Triggers:** pushing a `justin-v*` tag runs checks and publishes from that
+  matching tag. **Run workflow** runs checks without publishing.
+- **Checks:** runs `flutter analyze` and `flutter test`; failed tests block the
+  release. The complete test output is uploaded as
+  `justin-test-output-<run number>`.
+- **Version:** the first release tag is `justin-v1.0.0`, matching app version
+  `1.0.0+1` in `pubspec.yaml`.
+- **Signing:** uses Justin's release key from four repository secrets:
+  `JUSTIN_ANDROID_KEYSTORE_BASE64`, `JUSTIN_ANDROID_STORE_PASSWORD`,
+  `JUSTIN_ANDROID_KEY_ALIAS` and `JUSTIN_ANDROID_KEY_PASSWORD`. The workflow
+  verifies the APK signature with `apksigner`.
+- **Unique identifier:** uses Android application ID
+  `com.justinbouffard.carescheduler`.
+- **Output:** the successful `justin-v1.0.0` run produced the signed APK
+  `care-scheduler-justin-v1.0.0.apk`, uploaded its artifact, and published the
+  GitHub Release:
+  <https://github.com/JustinBouffard/Care-Scheduler/actions/runs/47582670523>.
 
 ### Emmanuelle's release (Emmanuelle Isis Mbeugmo Manekeu, @EmmanuelleIsis)
 
