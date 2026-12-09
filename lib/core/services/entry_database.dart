@@ -34,7 +34,7 @@ class EntryDatabase {
     _database = await factory.openDatabase(
       databasePath,
       options: OpenDatabaseOptions(
-        version: 3,
+        version: 4,
         onCreate: _createDatabase,
         onUpgrade: _upgradeDatabase,
       ),
@@ -78,6 +78,10 @@ class EntryDatabase {
     }
     if (oldVersion < 3) {
       await _createDemoCredentialsTable(db);
+    } else if (oldVersion < 4) {
+      await db.execute(
+        'ALTER TABLE demo_credentials ADD COLUMN patient_id TEXT',
+      );
     }
   }
 
@@ -87,7 +91,8 @@ class EntryDatabase {
         username TEXT PRIMARY KEY COLLATE NOCASE,
         role TEXT NOT NULL,
         password_salt TEXT NOT NULL,
-        password_hash TEXT NOT NULL
+        password_hash TEXT NOT NULL,
+        patient_id TEXT
       )
     ''');
   }
@@ -139,6 +144,16 @@ class EntryDatabase {
       orderBy: 'name COLLATE NOCASE',
     );
     return rows.map(_patientFromRow).toList();
+  }
+
+  Future<Patient?> getPatient(String patientId) async {
+    final rows = await (await _db).query(
+      'patients',
+      where: 'id = ?',
+      whereArgs: [patientId],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : _patientFromRow(rows.first);
   }
 
   Future<Patient> insertPatient(PatientDraft draft) async {
@@ -201,9 +216,8 @@ class EntryDatabase {
     }
   }
 
-  Future<({String role, String salt, String passwordHash})?> getDemoCredential(
-    String username,
-  ) async {
+  Future<({String role, String salt, String passwordHash, String? patientId})?>
+  getDemoCredential(String username) async {
     final rows = await (await _db).query(
       'demo_credentials',
       where: 'username = ?',
@@ -217,21 +231,57 @@ class EntryDatabase {
       role: row['role']! as String,
       salt: row['password_salt']! as String,
       passwordHash: row['password_hash']! as String,
+      patientId: row['patient_id'] as String?,
     );
   }
 
-  Future<void> saveDemoCredential({
+  Future<bool> insertDemoCredential({
     required String username,
     required String role,
     required String salt,
     required String passwordHash,
+    Patient? patient,
   }) async {
-    await (await _db).insert('demo_credentials', {
-      'username': username.trim().toLowerCase(),
-      'role': role,
-      'password_salt': salt,
-      'password_hash': passwordHash,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    return (await _db).transaction((transaction) async {
+      final normalizedUsername = username.trim().toLowerCase();
+      final existing = await transaction.query(
+        'demo_credentials',
+        columns: ['username'],
+        where: 'username = ?',
+        whereArgs: [normalizedUsername],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) return false;
+      await transaction.insert('demo_credentials', {
+        'username': normalizedUsername,
+        'role': role,
+        'password_salt': salt,
+        'password_hash': passwordHash,
+        'patient_id': patient?.id,
+      });
+      if (patient != null) {
+        await transaction.insert('patients', _patientToRow(patient));
+      }
+      return true;
+    });
+  }
+
+  Future<void> updateDemoPassword({
+    required String username,
+    required String previousSalt,
+    required String previousHash,
+    required String salt,
+    required String passwordHash,
+  }) async {
+    final updated = await (await _db).update(
+      'demo_credentials',
+      {'password_salt': salt, 'password_hash': passwordHash},
+      where: 'username = ? AND password_salt = ? AND password_hash = ?',
+      whereArgs: [username.trim().toLowerCase(), previousSalt, previousHash],
+    );
+    if (updated != 1) {
+      throw StateError('Account changed while updating the password.');
+    }
   }
 
   Future<void> close() async {

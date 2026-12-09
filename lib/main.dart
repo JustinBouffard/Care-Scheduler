@@ -46,6 +46,7 @@ class _DemoFlow extends StatefulWidget {
 class _DemoFlowState extends State<_DemoFlow> {
   _DemoScreen _screen = _DemoScreen.login;
   late final DemoAuthService _authService;
+  DemoAccount? _account;
 
   @override
   void initState() {
@@ -55,16 +56,20 @@ class _DemoFlowState extends State<_DemoFlow> {
     );
   }
 
-  void _signIn(AccountRole role) {
+  void _signIn(DemoAccount account) {
     setState(() {
-      _screen = role == AccountRole.doctor
+      _account = account;
+      _screen = account.role == AccountRole.doctor
           ? _DemoScreen.doctor
           : _DemoScreen.main;
     });
   }
 
   void _showLogin() {
-    setState(() => _screen = _DemoScreen.login);
+    setState(() {
+      _account = null;
+      _screen = _DemoScreen.login;
+    });
   }
 
   @override
@@ -75,6 +80,8 @@ class _DemoFlowState extends State<_DemoFlow> {
         onLogin: _signIn,
       ),
       _DemoScreen.main => MainShell(
+        patientId: _account!.patient!.id,
+        patientName: _account!.patient!.name,
         database: widget.database,
         notifications: widget.notifications,
         onSignOut: _showLogin,

@@ -3,7 +3,10 @@ import 'dart:math';
 import 'package:cryptography/cryptography.dart';
 
 import '../../models/account_role.dart';
+import '../../models/patient.dart';
 import 'entry_database.dart';
+
+typedef DemoAccount = ({AccountRole role, Patient? patient});
 
 class DemoAuthService {
   DemoAuthService({required this.database});
@@ -20,7 +23,7 @@ class DemoAuthService {
 
   final EntryDatabase database;
 
-  Future<AccountRole?> authenticate({
+  Future<DemoAccount?> authenticate({
     required String username,
     required String password,
   }) async {
@@ -33,7 +36,69 @@ class DemoAuthService {
     if (!_constantTimeEquals(passwordHash, credential.passwordHash)) {
       return null;
     }
-    return AccountRole.values.byName(credential.role);
+    final role = AccountRole.values.byName(credential.role);
+    Patient? patient;
+    if (role == AccountRole.patient) {
+      final patientId =
+          credential.patientId ??
+          (normalizedUsername == 'patient.demo' ? 'patient-x' : null);
+      if (patientId == null) {
+        throw StateError('Patient account has no associated profile.');
+      }
+      patient = await database.getPatient(patientId);
+      if (patient == null) {
+        throw StateError('Patient profile was not found.');
+      }
+    }
+    return (role: role, patient: patient);
+  }
+
+  Future<bool> createAccount({
+    required String username,
+    required String password,
+    required AccountRole role,
+    PatientDraft? patient,
+  }) async {
+    final normalizedUsername = username.trim().toLowerCase();
+    if (!RegExp(r'^[a-z0-9._-]{3,40}$').hasMatch(normalizedUsername)) {
+      throw ArgumentError(
+        'Username must be 3-40 letters, numbers, dots, underscores or hyphens.',
+      );
+    }
+    if (password.length < 8) {
+      throw ArgumentError('Password must contain at least 8 characters.');
+    }
+    if (role == AccountRole.patient &&
+        (patient == null ||
+            patient.name.trim().isEmpty ||
+            patient.age < 1 ||
+            patient.age > 120)) {
+      throw ArgumentError('A valid patient name and age are required.');
+    }
+    if (role == AccountRole.doctor && patient != null) {
+      throw ArgumentError('Doctor accounts cannot have a patient profile.');
+    }
+    if (_defaultAccounts.containsKey(normalizedUsername) ||
+        await database.getDemoCredential(normalizedUsername) != null) {
+      return false;
+    }
+
+    final salt = _newSalt();
+    final passwordHash = await _hashPassword(password, salt);
+    return database.insertDemoCredential(
+      username: normalizedUsername,
+      role: role.name,
+      salt: salt,
+      passwordHash: passwordHash,
+      patient: patient == null
+          ? null
+          : Patient(
+              id: 'account-$normalizedUsername',
+              name: patient.name.trim(),
+              age: patient.age,
+              detail: patient.detail.trim(),
+            ),
+    );
   }
 
   Future<bool> changePassword({
@@ -56,9 +121,10 @@ class DemoAuthService {
 
     final salt = _newSalt();
     final passwordHash = await _hashPassword(newPassword, salt);
-    await database.saveDemoCredential(
+    await database.updateDemoPassword(
       username: normalizedUsername,
-      role: credential.role,
+      previousSalt: credential.salt,
+      previousHash: credential.passwordHash,
       salt: salt,
       passwordHash: passwordHash,
     );
@@ -74,7 +140,7 @@ class DemoAuthService {
 
     final salt = _newSalt();
     final passwordHash = await _hashPassword(defaultAccount.$2, salt);
-    await database.saveDemoCredential(
+    await database.insertDemoCredential(
       username: username,
       role: defaultAccount.$1.name,
       salt: salt,

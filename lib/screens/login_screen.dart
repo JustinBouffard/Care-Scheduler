@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../core/services/demo_auth_service.dart';
 import '../models/account_role.dart';
+import 'create_account_screen.dart';
 import 'password_reset_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final DemoAuthService authService;
-  final ValueChanged<AccountRole>? onLogin;
+  final ValueChanged<DemoAccount>? onLogin;
 
   const LoginScreen({super.key, required this.authService, this.onLogin});
 
@@ -38,12 +39,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _isSigningIn = true);
     try {
-      final accountRole = await widget.authService.authenticate(
+      final account = await widget.authService.authenticate(
         username: _usernameController.text,
         password: _passwordController.text,
       );
       if (!mounted) return;
-      if (accountRole == null || accountRole != _selectedRole) {
+      if (account == null || account.role != _selectedRole) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Incorrect username, password, or role.'),
@@ -53,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       if (widget.onLogin != null) {
-        widget.onLogin!(accountRole);
+        widget.onLogin!(account);
         return;
       }
 
@@ -128,7 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Sign in with your demo account to continue.',
+                      'Sign in with your local account to continue.',
                       style: TextStyle(fontSize: 14, color: Colors.black54),
                     ),
 
@@ -230,26 +231,60 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 28),
 
-                    Center(
-                      child: TextButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => PasswordResetScreen(
-                                authService: widget.authService,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
                               ),
                             ),
-                          );
-                        },
-                        child: Text(
-                          'Reset password',
-                          style: TextStyle(
-                            color: primaryPurple,
-                            fontWeight: FontWeight.w600,
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => PasswordResetScreen(
+                                    authService: widget.authService,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: const Text(
+                              'Reset password',
+                              style: TextStyle(
+                                color: primaryPurple,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                        const Text('|'),
+                        Flexible(
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                            ),
+                            onPressed: _isSigningIn
+                                ? null
+                                : () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            CreateAccountScreen(
+                                              authService: widget.authService,
+                                            ),
+                                      ),
+                                    );
+                                  },
+                            child: const Text('Create account'),
+                          ),
+                        ),
+                      ],
                     ),
 
                     SizedBox(

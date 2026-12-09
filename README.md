@@ -42,6 +42,12 @@ The new password is stored in SQLite as a salted PBKDF2 hash and remains active
 after restarting the app. This is local demo-account management, not a remote
 password-recovery service.
 
+Select **Create account** to register a patient or doctor on this device. A
+patient provides a name and age and receives a separate, initially empty
+schedule that doctors can access from the patient list. Accounts and password
+hashes are stored locally in SQLite and are not shared across devices. Doctor
+self-registration is for the demo only and does not verify medical credentials.
+
 ## Run and test
 
 ```sh
@@ -67,6 +73,8 @@ flutter test
 | Sign-in rejects credentials for the wrong role                     | Entering valid patient credentials while Doctor is selected shows an error and does not invoke the login callback.                 |
 | Password reset validates and updates the account                   | Checks the current password and confirmation, then verifies that the new password signs in.                                        |
 | Password changes verify the current password and persist in SQLite | Rejects an incorrect current password and confirms the changed password authenticates after closing and reopening the database.    |
+| Registered accounts persist and patients have separate profiles | Creates patient and doctor accounts, rejects duplicate usernames, and verifies the patient profile and empty schedule after reopening. |
+| Patient creates an account and signs in to their own profile | Checks confirmation validation and signs in with the newly registered patient account. |
 
 ## Android release
 

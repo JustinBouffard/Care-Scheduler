@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:care_scheduler/core/services/activity_notifications.dart';
+import 'package:care_scheduler/core/services/demo_auth_service.dart';
 import 'package:care_scheduler/core/services/entry_database.dart';
 import 'package:care_scheduler/features/doctor/activity_details_dialog.dart';
 import 'package:care_scheduler/features/doctor/activity_editor_dialog.dart';
 import 'package:care_scheduler/main.dart';
 import 'package:care_scheduler/models/entry.dart';
+import 'package:care_scheduler/models/account_role.dart';
+import 'package:care_scheduler/models/patient.dart';
 import 'package:care_scheduler/screens/home_screen.dart';
 import 'package:care_scheduler/screens/section_pages.dart';
 import 'package:care_scheduler/widgets/month_calendar.dart';
@@ -509,6 +512,56 @@ void main() {
       isFutureActivityTime(now.add(const Duration(minutes: 1)), now),
       isTrue,
     );
+  });
+
+  testWidgets('new patient opens their own empty schedule', (
+    WidgetTester tester,
+  ) async {
+    final database = EntryDatabase.forTesting();
+    addTearDown(database.close);
+    final created = await tester.runAsync(
+      () => DemoAuthService(database: database).createAccount(
+        username: 'new.patient',
+        password: 'Password123!',
+        role: AccountRole.patient,
+        patient: const PatientDraft(name: 'New Patient', age: 35, detail: ''),
+      ),
+    );
+    expect(created, isTrue);
+    await tester.pumpWidget(
+      MyApp(
+        database: database,
+        notifications: _RecordingActivityNotifications(),
+      ),
+    );
+    await tester.enterText(find.byType(TextFormField).first, 'new.patient');
+    await tester.enterText(find.byType(TextFormField).last, 'Password123!');
+    await tester.ensureVisible(find.text('Sign In'));
+    await tester.tap(find.text('Sign In'));
+    await _waitForAuthentication(tester);
+    await _waitForDatabase(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('New Patient'), findsOneWidget);
+    expect(find.text('Patient X'), findsNothing);
+    expect(
+      await tester.runAsync(() => database.getEntries('account-new.patient')),
+      isEmpty,
+    );
+
+    await tester.tap(find.byTooltip('Account options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Doctor'));
+    await tester.enterText(find.byType(TextFormField).first, 'doctor.demo');
+    await tester.enterText(find.byType(TextFormField).last, 'Doctor123!');
+    await tester.ensureVisible(find.text('Sign In'));
+    await tester.tap(find.text('Sign In'));
+    await _waitForAuthentication(tester);
+    await _waitForDatabase(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('New Patient'), findsOneWidget);
   });
 
   testWidgets('patient account opens the main dashboard', (
