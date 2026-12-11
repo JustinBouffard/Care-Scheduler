@@ -50,9 +50,7 @@ an activity is added, its status changes, or a scheduled reminder is due.
 
 ### Create an account and sign in
 
-_Written by Justin Bouffard_
-
-#### Create an account
+_Written by Justin Bouffard and Emmanuelle Isis_
 
 1. On **Welcome back!**, tap **Create account**.
 2. Choose **Patient** or **Doctor** in the **Role** list.
@@ -69,11 +67,9 @@ Doctor registration is only a demo role and does not verify medical
 credentials. A patient account gets its own profile and initially empty
 schedule.
 
-#### Sign in
+<img src="docs/images/user-guide/img_login_screen.png" alt="Care Scheduler sign-in page with Doctor and Patient role choices, username and password fields, and a Reset password link" width="260">
 
-1. On **Welcome back!**, select the account's **Patient** or **Doctor** role.
-2. Enter the username and password used to create the account.
-3. Tap **Sign In**.
+_Care Scheduler sign-in page._
 
 Choose the same role that was selected during registration. A patient opens
 their schedule; a doctor opens the **Patients** list. The app includes these
@@ -84,9 +80,16 @@ demo accounts:
 | Patient | `patient.demo` | `Patient123!` |
 | Doctor | `doctor.demo` | `Doctor123!` |
 
+If the username, password, or selected role does not match, the app displays an
+error and keeps you on the sign-in page.
+
+<img src="docs/images/user-guide/incorrect-credentials.png" alt="Sign-in page showing the message Incorrect username, password, or role after an unsuccessful sign-in attempt" width="260">
+
+_Sign-in error after entering incorrect credentials._
+
 ### Reset a password
 
-_Written by Justin Bouffard_
+_Written by Justin Bouffard and Emmanuelle Isis_ 
 
 1. On **Welcome back!**, tap **Reset password**.
 2. Enter your username and current password.
@@ -97,8 +100,16 @@ _Written by Justin Bouffard_
 5. After the app confirms the change, return to **Welcome back!** and sign in
    with the new password.
 
+<img src="docs/images/user-guide/reset_password_page.png" alt="Reset your password page with username, current password, new password, and confirmation fields" width="260">
+
+_Reset password page._
+
 This is a local password change, not email-based recovery. You must know the
 account's current password, and the change applies only to this device.
+
+<img src="docs/images/user-guide/password_resetted.png" alt="Sign-in page showing the confirmation Password changed. Sign in with your new password." width="260">
+
+_Confirmation displayed after a successful password change._
 
 ### Navigate the patient schedule
 
